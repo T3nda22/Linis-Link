@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request
 from flask_login import current_user
 from app.models import WasteReport, Notification
-from app.utils.geo import get_poblacion_geojson, validate_coordinates
+from app.utils.geo import get_poblacion_geojson, validate_coordinates, get_nearest_landmark_label
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 
@@ -31,6 +31,7 @@ def validate_coords():
     return jsonify({
         'valid': is_valid,
         'inside_poblacion': is_valid,
+        'location_label': get_nearest_landmark_label(lat, lng) if is_valid else None,
         'message': error_msg if not is_valid else 'Coordinates are within the Minglanilla Poblacion pilot area.'
     })
 

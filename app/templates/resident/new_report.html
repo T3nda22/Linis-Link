@@ -14,7 +14,7 @@
                 </div>
                 <h1 class="h4 fw-bold mb-1">Pinpoint Full Garbage Bin on GIS Map</h1>
                 <p class="text-secondary small mb-0">
-                    Records report location, photo, time submitted, and status on the shared GIS map.
+                    Simply click on the map to pinpoint a full garbage bin. Adding a photo is optional.
                 </p>
             </div>
             <div>
@@ -25,153 +25,13 @@
         </div>
     </div>
 
-    <!-- Left Column: Report Details & Photo -->
-    <div class="col-lg-5">
-        <div class="eco-card p-4">
-            <form method="POST" action="{{ url_for('resident.new_report') }}" enctype="multipart/form-data" id="reportForm" novalidate>
-                {{ form.hidden_tag() }}
-                {{ form.latitude(id="reportLat") }}
-                {{ form.longitude(id="reportLng") }}
-
-                <!-- Step 1: Select Waste Concern -->
-                <div class="mb-4">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <label class="form-label mb-0">1. Select Waste Concern</label>
-                        <span class="small text-secondary">Choose category</span>
-                    </div>
-
-                    <div class="d-none">
-                        {{ form.waste_category(id="wasteCategorySelect") }}
-                    </div>
-
-                    <div class="category-choice-grid">
-                        <div class="category-choice-card selected" data-value="Full Garbage Bin" data-title="Full Garbage Bin In Need of Collection">
-                            <span class="check-pill"><i class="bi bi-check"></i></span>
-                            <span class="category-icon"><i class="bi bi-trash3"></i></span>
-                            <span class="category-label">Full Garbage Bin</span>
-                        </div>
-                        <div class="category-choice-card" data-value="Overflowing Bin" data-title="Overflowing Garbage Bin">
-                            <span class="check-pill"><i class="bi bi-check"></i></span>
-                            <span class="category-icon"><i class="bi bi-inboxes"></i></span>
-                            <span class="category-label">Overflowing Bin</span>
-                        </div>
-                        <div class="category-choice-card" data-value="Uncollected Garbage" data-title="Uncollected Garbage Awaiting Pickup">
-                            <span class="check-pill"><i class="bi bi-check"></i></span>
-                            <span class="category-icon"><i class="bi bi-clock-history"></i></span>
-                            <span class="category-label">Uncollected Bin</span>
-                        </div>
-                        <div class="category-choice-card" data-value="Bins Needing Cleaning" data-title="Garbage Bin In Need of Cleaning">
-                            <span class="check-pill"><i class="bi bi-check"></i></span>
-                            <span class="category-icon"><i class="bi bi-stars"></i></span>
-                            <span class="category-label">Needs Cleaning</span>
-                        </div>
-                        <div class="category-choice-card" data-value="Scattered Waste" data-title="Scattered Waste Around Bin Area">
-                            <span class="check-pill"><i class="bi bi-check"></i></span>
-                            <span class="category-icon"><i class="bi bi-exclamation-diamond"></i></span>
-                            <span class="category-label">Scattered Waste</span>
-                        </div>
-                        <div class="category-choice-card" data-value="Other Waste Concern" data-title="Community Waste Concern">
-                            <span class="check-pill"><i class="bi bi-check"></i></span>
-                            <span class="category-icon"><i class="bi bi-question-circle"></i></span>
-                            <span class="category-label">Other Concern</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Report Title -->
-                <div class="mb-3">
-                    <label class="form-label" for="title">Report Title</label>
-                    {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), placeholder="e.g. Full garbage bin needing collection", id="title", value="Full Garbage Bin In Need of Collection") }}
-                    {% for error in form.title.errors %}
-                        <div class="invalid-feedback">{{ error }}</div>
-                    {% endfor %}
-                </div>
-
-                <!-- Location Description -->
-                <div class="mb-3">
-                    <label class="form-label" for="location_description">
-                        Street, Sitio, or Landmark in Poblacion, Minglanilla <span class="text-danger">*</span>
-                    </label>
-                    {{ form.location_description(class="form-control" + (" is-invalid" if form.location_description.errors else ""), placeholder="e.g. Corner Caballero St., near Minglanilla Public Market", id="location_description") }}
-                    {% for error in form.location_description.errors %}
-                        <div class="invalid-feedback">{{ error }}</div>
-                    {% endfor %}
-                </div>
-
-                <!-- Condition Details -->
-                <div class="mb-3">
-                    <label class="form-label" for="description">Additional Details (Optional)</label>
-                    {{ form.description(class="form-control", rows=2, placeholder="Describe the condition of the garbage bin or surrounding area...", id="description") }}
-                </div>
-
-                <!-- Step 2: Upload Photo -->
-                <div class="mb-4">
-                    <label class="form-label">2. Upload Photo of Reported Bin</label>
-
-                    <div class="upload-dropzone" onclick="document.getElementById('photoInput').click()">
-                        <div id="dropzonePrompt">
-                            <i class="bi bi-camera text-success fs-3 d-block mb-1"></i>
-                            <div class="fw-semibold text-dark small">Click to attach a photo of the garbage bin</div>
-                            <div class="text-secondary" style="font-size: 0.75rem;">JPG, PNG, or WEBP up to 10MB</div>
-                        </div>
-                        <div id="photoPreviewContainer" style="display: none;">
-                            <img id="photoPreviewImg" src="#" alt="Preview" class="img-fluid rounded border shadow-xs" style="max-height: 140px;">
-                            <div class="small text-success fw-semibold mt-2"><i class="bi bi-check-circle-fill me-1"></i>Photo attached</div>
-                        </div>
-                    </div>
-                    {{ form.photo(class="d-none", id="photoInput", accept="image/*") }}
-                </div>
-
-                <!-- Step 3: Submit -->
-                <div class="pt-3 border-top">
-                    <button type="button" class="btn btn-secondary w-100 py-2 d-flex align-items-center justify-content-center gap-2" id="btnOpenConfirmModal" disabled>
-                        <i class="bi bi-send-check"></i>
-                        <span>Submit Waste Report</span>
-                    </button>
-                    <div class="text-center small text-secondary mt-2">
-                        Pinpoint a location inside the green boundary on the map to enable submission.
-                    </div>
-                </div>
-
-                <!-- Confirmation Modal -->
-                <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content border-0 shadow-lg rounded-4">
-                            <div class="modal-header border-bottom px-4 py-3">
-                                <h5 class="modal-title h6 fw-bold mb-0" id="confirmModalLabel">Confirm Waste Report</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                            </div>
-                            <div class="modal-body p-4">
-                                <div class="mb-3">
-                                    <span class="badge bg-light text-dark border mb-2" id="modalPreviewCategory"></span>
-                                    <h6 class="fw-bold text-dark mb-0" id="modalPreviewTitle"></h6>
-                                </div>
-                                <div class="bg-light p-3 rounded-3 border mb-3 small">
-                                    <div class="mb-1"><strong class="text-dark">Location:</strong> <span id="modalPreviewLocation" class="text-secondary"></span></div>
-                                    <div><strong class="text-dark">GIS Coordinates:</strong> <span id="modalPreviewCoords" class="font-monospace text-dark"></span></div>
-                                </div>
-                                <div class="small text-secondary">
-                                    This report will be recorded with your pinpointed coordinates, photo, submission timestamp, and <strong>Pending (Outstanding)</strong> status on the shared GIS map.
-                                </div>
-                            </div>
-                            <div class="modal-footer border-top bg-light px-4 py-2">
-                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Adjust Pin</button>
-                                <button type="button" class="btn btn-brand btn-sm px-3" id="btnSubmitFormFinal">Confirm &amp; Submit</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Right Column: Interactive GIS Map -->
-    <div class="col-lg-7">
+    <!-- Step 1: Interactive GIS Map (Primary Action) -->
+    <div class="col-lg-8">
         <div class="eco-card p-4 h-100 d-flex flex-column">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
                 <div>
-                    <h2 class="h6 fw-bold mb-0">3. Pinpoint Bin Location on Map</h2>
-                    <div class="text-secondary small">Click anywhere inside the Minglanilla Poblacion boundary to place the marker</div>
+                    <h2 class="h6 fw-bold mb-0">1. Pinpoint Bin Location on Map <span class="badge badge-status-completed ms-1">Required</span></h2>
+                    <div class="text-secondary small">Click anywhere inside the green boundary of Minglanilla Poblacion to place the pin</div>
                 </div>
                 <div>
                     <button type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" id="btnLocateMe">
@@ -182,7 +42,7 @@
 
             <!-- Quick Landmark Jump Bar -->
             <div class="d-flex flex-wrap gap-1 mb-3 align-items-center">
-                <span class="small fw-semibold text-secondary me-1">Landmarks:</span>
+                <span class="small fw-semibold text-secondary me-1">Quick Pin:</span>
                 {% for lm in landmarks %}
                 <button type="button" class="btn btn-xs btn-outline-secondary btn-landmark-jump" data-lat="{{ lm.lat }}" data-lng="{{ lm.lng }}" data-name="{{ lm.name }}">
                     {{ lm.name }}
@@ -202,6 +62,68 @@
             </div>
         </div>
     </div>
+
+    <!-- Step 2: Optional Photo & Instant Submit -->
+    <div class="col-lg-4">
+        <div class="eco-card p-4 h-100 d-flex flex-column justify-content-between">
+            <form method="POST" action="{{ url_for('resident.new_report') }}" enctype="multipart/form-data" id="reportForm" class="d-flex flex-column h-100 justify-content-between" novalidate>
+                <div>
+                    {{ form.hidden_tag() }}
+                    {{ form.latitude(id="reportLat") }}
+                    {{ form.longitude(id="reportLng") }}
+                    <input type="hidden" name="location_description" id="location_description" value="">
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h2 class="h6 fw-bold mb-0">2. Add Photo of Bin</h2>
+                            <span class="badge bg-light text-secondary border">Optional</span>
+                        </div>
+                        <p class="text-secondary small mb-3">
+                            You may attach a photo of the full garbage bin, or leave this blank and submit right away.
+                        </p>
+
+                        <div class="upload-dropzone" onclick="document.getElementById('photoInput').click()">
+                            <div id="dropzonePrompt">
+                                <i class="bi bi-camera text-success fs-2 d-block mb-2"></i>
+                                <div class="fw-semibold text-dark small">Click to attach a photo (Optional)</div>
+                                <div class="text-secondary mt-1" style="font-size: 0.75rem;">JPG, PNG, or WEBP</div>
+                            </div>
+                            <div id="photoPreviewContainer" style="display: none;">
+                                <img id="photoPreviewImg" src="#" alt="Preview" class="img-fluid rounded border shadow-xs" style="max-height: 170px;">
+                                <div class="small text-success fw-semibold mt-2">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Photo attached
+                                </div>
+                            </div>
+                        </div>
+                        {{ form.photo(class="d-none", id="photoInput", accept="image/*") }}
+                        <div class="text-end mt-2" id="removePhotoWrapper" style="display: none;">
+                            <button type="button" class="btn btn-xs btn-outline-secondary" id="btnRemovePhoto">
+                                <i class="bi bi-x-lg me-1"></i>Remove Photo
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-3 bg-light border small text-secondary mb-4">
+                        <div class="fw-semibold text-dark mb-1">
+                            <i class="bi bi-info-circle text-success me-1"></i>Automatic Recording
+                        </div>
+                        Your pinpointed map coordinates, auto-detected Poblacion landmark, submission timestamp, and <strong>Pending (Outstanding)</strong> status will be recorded automatically.
+                    </div>
+                </div>
+
+                <!-- Direct 1-Click Submit -->
+                <div class="pt-3 border-top">
+                    <button type="submit" class="btn btn-secondary w-100 py-2 d-flex align-items-center justify-content-center gap-2" id="btnSubmitReport" disabled>
+                        <i class="bi bi-geo-alt-fill"></i>
+                        <span>Submit Pinpointed Bin</span>
+                    </button>
+                    <div class="text-center small text-secondary mt-2">
+                        Pinpoint a location inside the green boundary on the map to submit.
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 {% endblock %}
 
@@ -213,39 +135,14 @@
             'reportLat',
             'reportLng',
             'coordinatePreview',
-            'btnOpenConfirmModal'
+            'btnSubmitReport'
         );
-
-        const categoryCards = document.querySelectorAll('.category-choice-card');
-        const hiddenCategorySelect = document.getElementById('wasteCategorySelect');
-        const titleInput = document.getElementById('title');
-
-        categoryCards.forEach(card => {
-            card.addEventListener('click', function () {
-                categoryCards.forEach(c => c.classList.remove('selected'));
-                this.classList.add('selected');
-
-                const val = this.getAttribute('data-value');
-                const defaultTitle = this.getAttribute('data-title');
-                hiddenCategorySelect.value = val;
-
-                if (titleInput && (!titleInput.value || titleInput.value.includes('Bin') || titleInput.value.includes('Garbage') || titleInput.value.includes('Waste') || titleInput.value.includes('Concern'))) {
-                    titleInput.value = defaultTitle;
-                }
-            });
-        });
 
         document.querySelectorAll('.btn-landmark-jump').forEach(btn => {
             btn.addEventListener('click', function () {
                 const lat = parseFloat(this.getAttribute('data-lat'));
                 const lng = parseFloat(this.getAttribute('data-lng'));
-                const name = this.getAttribute('data-name');
                 picker.setMarker(lat, lng);
-
-                const locInput = document.getElementById('location_description');
-                if (!locInput.value) {
-                    locInput.value = `Near ${name}, Poblacion, Minglanilla`;
-                }
             });
         });
 
@@ -279,6 +176,8 @@
         const previewImg = document.getElementById('photoPreviewImg');
         const previewContainer = document.getElementById('photoPreviewContainer');
         const dropzonePrompt = document.getElementById('dropzonePrompt');
+        const removePhotoWrapper = document.getElementById('removePhotoWrapper');
+        const btnRemovePhoto = document.getElementById('btnRemovePhoto');
 
         if (photoInput) {
             photoInput.addEventListener('change', function () {
@@ -289,43 +188,31 @@
                         previewImg.src = e.target.result;
                         previewContainer.style.display = 'block';
                         dropzonePrompt.style.display = 'none';
+                        if (removePhotoWrapper) removePhotoWrapper.style.display = 'block';
                     };
                     reader.readAsDataURL(file);
                 }
             });
         }
 
-        const btnOpenConfirm = document.getElementById('btnOpenConfirmModal');
-        const confirmModal = new bootstrap.Modal(document.getElementById('confirmModal'));
-        const btnFinalSubmit = document.getElementById('btnSubmitFormFinal');
+        if (btnRemovePhoto) {
+            btnRemovePhoto.addEventListener('click', function () {
+                photoInput.value = '';
+                previewImg.src = '#';
+                previewContainer.style.display = 'none';
+                dropzonePrompt.style.display = 'block';
+                removePhotoWrapper.style.display = 'none';
+            });
+        }
+
         const form = document.getElementById('reportForm');
-
-        btnOpenConfirm.addEventListener('click', function () {
-            const title = document.getElementById('title').value;
-            const category = hiddenCategorySelect.value;
-            const location = document.getElementById('location_description').value;
-            const lat = document.getElementById('reportLat').value;
-            const lng = document.getElementById('reportLng').value;
-
-            if (!location) {
-                alert('Please enter a street name or landmark address in Poblacion, Minglanilla.');
-                document.getElementById('location_description').focus();
-                return;
-            }
-
-            document.getElementById('modalPreviewTitle').innerText = title;
-            document.getElementById('modalPreviewCategory').innerText = category;
-            document.getElementById('modalPreviewLocation').innerText = location;
-            document.getElementById('modalPreviewCoords').innerText = `${lat}, ${lng}`;
-
-            confirmModal.show();
-        });
-
-        btnFinalSubmit.addEventListener('click', function () {
-            btnFinalSubmit.disabled = true;
-            btnFinalSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Submitting...';
-            form.submit();
-        });
+        const submitBtn = document.getElementById('btnSubmitReport');
+        if (form && submitBtn) {
+            form.addEventListener('submit', function () {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Submitting...';
+            });
+        }
     });
 </script>
 {% endblock %}

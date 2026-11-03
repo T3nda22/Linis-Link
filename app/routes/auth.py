@@ -58,7 +58,7 @@ def register():
         db.session.commit()
 
         login_user(user)
-        flash('Registration successful! Welcome to ECO TRACK.', 'success')
+        flash('Registration successful! Welcome to Linis-Link.', 'success')
         return redirect(url_for('resident.dashboard'))
 
     return render_template('auth/register.html', form=form)

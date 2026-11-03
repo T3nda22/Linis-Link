@@ -132,9 +132,9 @@ class WasteReport(db.Model):
 
     @staticmethod
     def generate_tracking_code():
-        """Generates a unique report tracking code: ECO-2026-XXXX"""
+        """Generates a unique report tracking code: LL-2026-XXXX"""
         suffix = secrets.token_hex(2).upper()
-        return f"ECO-2026-{suffix}"
+        return f"LL-2026-{suffix}"
 
     @property
     def is_outstanding(self):

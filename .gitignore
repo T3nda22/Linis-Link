@@ -1,6 +1,18 @@
+# Python virtual environment & bytecode
 .venv/
+venv/
+env/
 __pycache__/
-*.pyc
-.env
-instance/*.db
+*.py[cod]
+*$py.class
+
+# Flask instance & local SQLite DB
+instance/
+
+# Build/Temporary archives & IDE files
+linis_link_netlify_deploy.zip
 .idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

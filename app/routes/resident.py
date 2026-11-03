@@ -3,7 +3,7 @@ from flask_login import login_required, current_user
 from app.models import db, WasteReport, Notification, User
 from app.forms import ReportSubmissionForm
 from app.utils.security import resident_required, save_uploaded_photo, record_status_change, notify_user
-from app.utils.geo import is_point_in_poblacion, POBLACION_LANDMARKS
+from app.utils.geo import is_point_in_poblacion, get_nearest_landmark_label, POBLACION_LANDMARKS
 
 resident_bp = Blueprint('resident', __name__, url_prefix='/resident')
 
@@ -69,19 +69,22 @@ def new_report():
                 flash(str(e), 'danger')
                 return render_template('resident/new_report.html', form=form, landmarks=POBLACION_LANDMARKS)
 
-        description_text = form.description.data.strip() if form.description.data else (
-            f"{form.waste_category.data} reported at {form.location_description.data.strip()}."
+        category_text = (form.waste_category.data or '').strip() or 'Full Garbage Bin'
+        title_text = (form.title.data or '').strip() or 'Full Garbage Bin'
+        location_text = (form.location_description.data or '').strip() or get_nearest_landmark_label(lat, lng)
+        description_text = (form.description.data or '').strip() or (
+            f"Pinpointed full garbage bin at {location_text} ({lat:.6f}, {lng:.6f})."
         )
 
         report = WasteReport(
             tracking_code=WasteReport.generate_tracking_code(),
             resident_id=current_user.id,
-            title=form.title.data.strip(),
+            title=title_text,
             description=description_text,
-            waste_category=form.waste_category.data,
+            waste_category=category_text,
             latitude=lat,
             longitude=lng,
-            location_description=form.location_description.data.strip(),
+            location_description=location_text,
             photo_reference=photo_filename,
             current_status='Pending'
         )

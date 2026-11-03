@@ -87,12 +87,9 @@ class EcoTrackTestCase(unittest.TestCase):
         db.session.commit()
 
         # 1. Login as Resident and submit a waste report in Minglanilla Poblacion
+        # Only pinpointing coordinates is required; photo and text fields are optional.
         self.client.get('/auth/demo-login/resident', follow_redirects=True)
         res_submit = self.client.post('/resident/report/new', data={
-            'title': 'Full Garbage Bin at Public Market',
-            'waste_category': 'Full Garbage Bin',
-            'location_description': 'Near Minglanilla Public Market, Poblacion Ward 1',
-            'description': 'Public bin is completely full and needs collection.',
             'latitude': '10.2440',
             'longitude': '123.7972'
         }, follow_redirects=True)

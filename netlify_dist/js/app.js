@@ -1,5 +1,5 @@
 /**
- * ECO TRACK — Complete Client-Side Web & GIS Application for Netlify
+ * Linis-Link — Complete Client-Side Web & GIS Application for Netlify
  * A Proposed Waste Management System for Minglanilla, Cebu
  * Pilot Area: Barangay Poblacion (Wards 1–4), Minglanilla, Cebu, Philippines
  */
@@ -74,6 +74,27 @@ function isPointInPoblacion(lat, lng) {
         p1_lng = p2_lng;
     }
     return inside;
+}
+
+function getNearestLandmarkLabel(lat, lng) {
+    const latF = parseFloat(lat);
+    const lngF = parseFloat(lng);
+    if (isNaN(latF) || isNaN(lngF)) return 'Barangay Poblacion, Minglanilla, Cebu';
+    let nearest = null;
+    let minDistSq = Infinity;
+    for (const lm of POBLACION_LANDMARKS) {
+        const dLat = latF - lm.lat;
+        const dLng = lngF - lm.lng;
+        const distSq = dLat * dLat + dLng * dLng;
+        if (distSq < minDistSq) {
+            minDistSq = distSq;
+            nearest = lm;
+        }
+    }
+    if (nearest) {
+        return `Near ${nearest.name}, ${nearest.zone}, Minglanilla`;
+    }
+    return `Poblacion, Minglanilla (${latF.toFixed(5)}, ${lngF.toFixed(5)})`;
 }
 
 function getPoblacionGeoJSON() {
@@ -152,7 +173,7 @@ function escapeHtml(str) {
    Persistent Client-Side Database (localStorage)
    ========================================================================== */
 const EcoStore = (function () {
-    const STORAGE_KEY = 'ecotrack_minglanilla_db_v1';
+    const STORAGE_KEY = 'linis_link_minglanilla_db_v2';
 
     const DEFAULT_USERS = [
         {
@@ -212,7 +233,157 @@ const EcoStore = (function () {
         }
     ];
 
-    function getInitialState() {
+    function buildDefaultSeedState() {
+        const now = Date.now();
+        const hr = 3600 * 1000;
+        const reports = [
+            {
+                id: 1,
+                tracking_code: 'LL-2026-101A',
+                resident_id: 4,
+                title: 'Full Garbage Bin',
+                description: 'Public garbage bin at the Minglanilla Public Market main entrance is completely full and awaiting collection.',
+                waste_category: 'Full Garbage Bin',
+                location_description: 'Near Minglanilla Public Market, Poblacion Ward 1, Minglanilla',
+                latitude: 10.2440,
+                longitude: 123.7972,
+                photo_data_url: null,
+                current_status: 'Pending',
+                resolved_by_id: null,
+                collection_proof_photo: null,
+                collection_notes: null,
+                submission_timestamp: new Date(now - 5 * hr).toISOString(),
+                last_updated_timestamp: new Date(now - 5 * hr).toISOString(),
+                resolved_timestamp: null
+            },
+            {
+                id: 2,
+                tracking_code: 'LL-2026-102B',
+                resident_id: 5,
+                title: 'Overflowing Garbage Bin',
+                description: 'Roadside waste bin near Immaculate Heart of Mary Parish Church plaza is overflowing with plastic packaging.',
+                waste_category: 'Overflowing Bin',
+                location_description: 'Near Immaculate Heart of Mary Parish Church, Poblacion Ward 3, Minglanilla',
+                latitude: 10.2452,
+                longitude: 123.7963,
+                photo_data_url: null,
+                current_status: 'Pending',
+                resolved_by_id: null,
+                collection_proof_photo: null,
+                collection_notes: null,
+                submission_timestamp: new Date(now - 4 * hr).toISOString(),
+                last_updated_timestamp: new Date(now - 4 * hr).toISOString(),
+                resolved_timestamp: null
+            },
+            {
+                id: 3,
+                tracking_code: 'LL-2026-103C',
+                resident_id: 4,
+                title: 'Full Garbage Bin',
+                description: 'Corner waste receptacle along Caballero St. near Poblacion Ward 1 Barangay Hall is full and needs emptying.',
+                waste_category: 'Full Garbage Bin',
+                location_description: 'Near Poblacion Ward 1 Barangay Hall (Caballero St.), Poblacion Ward 1, Minglanilla',
+                latitude: 10.2445,
+                longitude: 123.7980,
+                photo_data_url: null,
+                current_status: 'Pending',
+                resolved_by_id: null,
+                collection_proof_photo: null,
+                collection_notes: null,
+                submission_timestamp: new Date(now - 3 * hr).toISOString(),
+                last_updated_timestamp: new Date(now - 3 * hr).toISOString(),
+                resolved_timestamp: null
+            },
+            {
+                id: 4,
+                tracking_code: 'LL-2026-104D',
+                resident_id: 5,
+                title: 'Bins Needing Cleaning',
+                description: 'Community garbage bin along Ward 2-Tulay Road requires collection and washing.',
+                waste_category: 'Bins Needing Cleaning',
+                location_description: 'Near Poblacion Ward 2 Barangay Hall (Ward 2-Tulay Rd), Poblacion Ward 2, Minglanilla',
+                latitude: 10.2430,
+                longitude: 123.7940,
+                photo_data_url: null,
+                current_status: 'Pending',
+                resolved_by_id: null,
+                collection_proof_photo: null,
+                collection_notes: null,
+                submission_timestamp: new Date(now - 2 * hr).toISOString(),
+                last_updated_timestamp: new Date(now - 2 * hr).toISOString(),
+                resolved_timestamp: null
+            },
+            {
+                id: 5,
+                tracking_code: 'LL-2026-105E',
+                resident_id: 4,
+                title: 'Full Garbage Bin',
+                description: 'Full garbage bin outside Minglanilla Central Elementary School gate.',
+                waste_category: 'Full Garbage Bin',
+                location_description: 'Near Minglanilla Central Elementary School, Poblacion Ward 2, Minglanilla',
+                latitude: 10.2435,
+                longitude: 123.7955,
+                photo_data_url: null,
+                current_status: 'Collected',
+                resolved_by_id: 2,
+                collection_proof_photo: null,
+                collection_notes: 'Garbage bin emptied and waste loaded onto barangay collection truck.',
+                submission_timestamp: new Date(now - 10 * hr).toISOString(),
+                last_updated_timestamp: new Date(now - 7 * hr).toISOString(),
+                resolved_timestamp: new Date(now - 7 * hr).toISOString()
+            },
+            {
+                id: 6,
+                tracking_code: 'LL-2026-106F',
+                resident_id: 5,
+                title: 'Bins Needing Cleaning',
+                description: 'Public bin at Poblacion Ward 4 Barangay Hall corner needed cleaning and sanitization.',
+                waste_category: 'Bins Needing Cleaning',
+                location_description: 'Near Poblacion Ward 4 Barangay Hall, Poblacion Ward 4, Minglanilla',
+                latitude: 10.2466,
+                longitude: 123.7941,
+                photo_data_url: null,
+                current_status: 'Cleaned',
+                resolved_by_id: 3,
+                collection_proof_photo: null,
+                collection_notes: 'Bin emptied, washed, and surrounding sidewalk swept clean.',
+                submission_timestamp: new Date(now - 9 * hr).toISOString(),
+                last_updated_timestamp: new Date(now - 6 * hr).toISOString(),
+                resolved_timestamp: new Date(now - 6 * hr).toISOString()
+            }
+        ];
+
+        const history = [
+            { id: 1, report_id: 1, updated_by_id: 4, previous_status: 'None', new_status: 'Pending', note: 'Resident pinpointed bin location on the GIS map and submitted waste report.', timestamp: new Date(now - 5 * hr).toISOString() },
+            { id: 2, report_id: 2, updated_by_id: 5, previous_status: 'None', new_status: 'Pending', note: 'Resident pinpointed bin location on the GIS map and submitted waste report.', timestamp: new Date(now - 4 * hr).toISOString() },
+            { id: 3, report_id: 3, updated_by_id: 4, previous_status: 'None', new_status: 'Pending', note: 'Resident pinpointed bin location on the GIS map and submitted waste report.', timestamp: new Date(now - 3 * hr).toISOString() },
+            { id: 4, report_id: 4, updated_by_id: 5, previous_status: 'None', new_status: 'Pending', note: 'Resident pinpointed bin location on the GIS map and submitted waste report.', timestamp: new Date(now - 2 * hr).toISOString() },
+            { id: 5, report_id: 5, updated_by_id: 4, previous_status: 'None', new_status: 'Pending', note: 'Resident pinpointed bin location on the GIS map and submitted waste report.', timestamp: new Date(now - 10 * hr).toISOString() },
+            { id: 6, report_id: 5, updated_by_id: 2, previous_status: 'Pending', new_status: 'Collected', note: 'Garbage bin emptied and waste loaded onto barangay collection truck.', timestamp: new Date(now - 7 * hr).toISOString() },
+            { id: 7, report_id: 6, updated_by_id: 5, previous_status: 'None', new_status: 'Pending', note: 'Resident pinpointed bin location on the GIS map and submitted waste report.', timestamp: new Date(now - 9 * hr).toISOString() },
+            { id: 8, report_id: 6, updated_by_id: 3, previous_status: 'Pending', new_status: 'Cleaned', note: 'Bin emptied, washed, and surrounding sidewalk swept clean.', timestamp: new Date(now - 6 * hr).toISOString() }
+        ];
+
+        const notifications = [
+            { id: 1, user_id: 4, related_report_id: 1, title: 'Report Submitted (LL-2026-101A)', notification_message: 'Your pinpointed bin report at Near Minglanilla Public Market, Poblacion Ward 1, Minglanilla is now visible on the Linis-Link GIS map.', is_read: false, created_timestamp: new Date(now - 5 * hr).toISOString() },
+            { id: 2, user_id: 5, related_report_id: 2, title: 'Report Submitted (LL-2026-102B)', notification_message: 'Your pinpointed bin report at Near Immaculate Heart of Mary Parish Church, Poblacion Ward 3, Minglanilla is now visible on the Linis-Link GIS map.', is_read: false, created_timestamp: new Date(now - 4 * hr).toISOString() },
+            { id: 3, user_id: 4, related_report_id: 5, title: 'Bin Marked as Collected (LL-2026-105E)', notification_message: 'Your reported bin near Minglanilla Central Elementary School has been marked as Collected by Danilo Santos.', is_read: false, created_timestamp: new Date(now - 7 * hr).toISOString() },
+            { id: 4, user_id: 5, related_report_id: 6, title: 'Bin Marked as Cleaned (LL-2026-106F)', notification_message: 'Your reported bin near Poblacion Ward 4 Barangay Hall has been marked as Cleaned by Ramon Fernandez.', is_read: false, created_timestamp: new Date(now - 6 * hr).toISOString() }
+        ];
+
+        return {
+            users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
+            reports,
+            history,
+            notifications,
+            currentUserId: null
+        };
+    }
+
+    function getInitialState(withSamples = true) {
+        if (withSamples) {
+            return buildDefaultSeedState();
+        }
         return {
             users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
             reports: [],
@@ -226,13 +397,13 @@ const EcoStore = (function () {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (!raw) {
-                const init = getInitialState();
+                const init = getInitialState(true);
                 save(init);
                 return init;
             }
             return JSON.parse(raw);
         } catch (e) {
-            return getInitialState();
+            return getInitialState(true);
         }
     }
 
@@ -245,7 +416,7 @@ const EcoStore = (function () {
     }
 
     function resetAll() {
-        const init = getInitialState();
+        const init = getInitialState(false);
         save(init);
         return init;
     }
@@ -312,7 +483,7 @@ const EcoStore = (function () {
         const now = new Date().toISOString();
         const dateStr = now.slice(0, 10).replace(/-/g, '');
         const randomHex = Math.random().toString(16).substring(2, 6).toUpperCase();
-        const tracking_code = `ECO-${dateStr}-${randomHex}`;
+        const tracking_code = `LL-${dateStr}-${randomHex}`;
 
         const newReport = {
             id: nextId,
@@ -472,49 +643,12 @@ const EcoStore = (function () {
     }
 
     function seedSampleReports() {
-        const state = load();
-        if (state.reports.length > 0) return;
-        const samples = [
-            {
-                resident_id: 4,
-                title: 'Full Garbage Bin In Need of Collection',
-                description: 'Public waste bin at the market entrance is completely full and needs collection.',
-                waste_category: 'Full Garbage Bin',
-                location_description: 'Near Minglanilla Public Market, Poblacion Ward 1',
-                latitude: 10.2440,
-                longitude: 123.7972
-            },
-            {
-                resident_id: 5,
-                title: 'Overflowing Garbage Bin',
-                description: 'Plastic waste and packaging overflowing from roadside bin near the plaza.',
-                waste_category: 'Overflowing Bin',
-                location_description: 'Near Immaculate Heart of Mary Parish Church, Poblacion Ward 3',
-                latitude: 10.2452,
-                longitude: 123.7963
-            },
-            {
-                resident_id: 4,
-                title: 'Garbage Bin In Need of Cleaning',
-                description: 'Bin outside elementary school gate needs cleaning and sanitization.',
-                waste_category: 'Bins Needing Cleaning',
-                location_description: 'Minglanilla Central Elementary School, Poblacion Ward 2',
-                latitude: 10.2435,
-                longitude: 123.7955
-            }
-        ];
-
-        samples.forEach(s => createReport(s));
-        // Mark the 3rd sample as Cleaned by Danilo Santos
-        const latestState = load();
-        if (latestState.reports.length >= 3) {
-            updateReportStatus({
-                report_id: latestState.reports[2].id,
-                personnel_id: 2,
-                new_status: 'Cleaned',
-                notes: 'Bin emptied, washed, and surrounding sidewalk swept clean.'
-            });
+        const currentUser = getCurrentUser();
+        const seeded = buildDefaultSeedState();
+        if (currentUser) {
+            seeded.currentUserId = currentUser.id;
         }
+        save(seeded);
     }
 
     return {
@@ -543,6 +677,7 @@ const EcoStore = (function () {
    ========================================================================== */
 const EcoGIS = (function () {
     const POBLACION_CENTER = [10.2450, 123.7960];
+    const DEFAULT_START_POINT = [10.2458, 123.7968]; // Minglanilla Municipal Hall
     const DEFAULT_ZOOM = 16;
 
     const STATUS_COLORS = {
@@ -556,6 +691,27 @@ const EcoGIS = (function () {
         'Collected': 'Collected (Addressed)',
         'Cleaned': 'Cleaned (Addressed)'
     };
+
+    const mapControllers = {};
+
+    function haversineMeters(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const toRad = d => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDistance(meters) {
+        if (meters < 1000) {
+            return `${Math.round(meters)} m`;
+        }
+        return `${(meters / 1000).toFixed(2)} km`;
+    }
 
     function createStatusIcon(status) {
         const color = STATUS_COLORS[status] || '#f59e0b';
@@ -596,7 +752,7 @@ const EcoGIS = (function () {
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Minglanilla Waste Management GIS'
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Linis-Link Minglanilla GIS'
         }).addTo(map);
 
         return map;
@@ -664,10 +820,15 @@ const EcoGIS = (function () {
             const valid = isPointInPoblacion(lat, lng);
             if (previewEl) {
                 if (valid) {
+                    const locLabel = getNearestLandmarkLabel(lat, lng);
+                    const locInput = document.getElementById('location_description');
+                    if (locInput) {
+                        locInput.value = locLabel;
+                    }
                     previewEl.className = 'coordinate-preview-box valid mt-3 text-center';
                     previewEl.innerHTML = `
                         <div class="text-success fw-semibold small mb-1 d-flex align-items-center justify-content-center gap-1">
-                            <i class="bi bi-check-circle-fill"></i> <span>Location Pinpointed in Poblacion, Minglanilla</span>
+                            <i class="bi bi-check-circle-fill"></i> <span>Pinpointed: ${escapeHtml(locLabel)}</span>
                         </div>
                         <div class="small text-secondary font-monospace">${lat}, ${lng}</div>
                     `;
@@ -749,10 +910,231 @@ const EcoGIS = (function () {
         addLegendControl(map);
 
         const markersLayer = L.layerGroup().addTo(map);
+        const routeLayer = L.layerGroup().addTo(map);
+        let allReportsCache = [];
+        let activeHudEl = null;
+
+        function clearNavigationHud() {
+            routeLayer.clearLayers();
+            if (activeHudEl && activeHudEl.parentNode) {
+                activeHudEl.parentNode.removeChild(activeHudEl);
+                activeHudEl = null;
+            }
+            if (!map.hasLayer(markersLayer)) {
+                markersLayer.addTo(map);
+            }
+        }
+
+        function startRouteToBin(reportId) {
+            const target = allReportsCache.find(item => String(item.id) === String(reportId)) || EcoStore.getReportById(reportId);
+            if (!target) return;
+
+            if (map.hasLayer(markersLayer)) {
+                map.removeLayer(markersLayer);
+            }
+            routeLayer.clearLayers();
+
+            const destLat = parseFloat(target.latitude);
+            const destLng = parseFloat(target.longitude);
+            let startLat = DEFAULT_START_POINT[0];
+            let startLng = DEFAULT_START_POINT[1];
+
+            const startIcon = L.divIcon({
+                className: 'custom-start-marker',
+                html: `<div style="
+                    background-color: #2563eb;
+                    color: #ffffff;
+                    padding: 4px 10px;
+                    border-radius: 999px;
+                    border: 2.5px solid #ffffff;
+                    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+                    font-size: 11px;
+                    font-weight: 700;
+                    white-space: nowrap;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                "><i class="bi bi-truck"></i> START</div>`,
+                iconSize: [74, 28],
+                iconAnchor: [37, 14],
+                popupAnchor: [0, -14]
+            });
+
+            const destIcon = L.divIcon({
+                className: 'custom-dest-marker',
+                html: `<div style="
+                    background-color: #059669;
+                    color: #ffffff;
+                    padding: 4px 10px;
+                    border-radius: 999px;
+                    border: 2.5px solid #ffffff;
+                    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+                    font-size: 11px;
+                    font-weight: 700;
+                    white-space: nowrap;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                "><i class="bi bi-geo-alt-fill"></i> BIN</div>`,
+                iconSize: [64, 28],
+                iconAnchor: [32, 14],
+                popupAnchor: [0, -14]
+            });
+
+            const startMarker = L.marker([startLat, startLng], {
+                draggable: true,
+                icon: startIcon
+            }).addTo(routeLayer);
+
+            startMarker.bindPopup(`
+                <div style="font-family: 'Inter', sans-serif; min-width: 190px;">
+                    <div class="fw-bold text-primary small mb-1"><i class="bi bi-truck me-1"></i>Start Destination</div>
+                    <div class="small text-secondary">Drag this marker or click <strong>My GPS Start</strong> to update your starting point.</div>
+                </div>
+            `);
+
+            const destMarker = L.marker([destLat, destLng], {
+                icon: destIcon
+            }).addTo(routeLayer);
+
+            destMarker.bindPopup(`
+                <div style="font-family: 'Inter', sans-serif; min-width: 220px;">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="badge badge-status-pending">${escapeHtml(target.current_status)}</span>
+                        <small class="font-monospace text-secondary">${escapeHtml(target.tracking_code)}</small>
+                    </div>
+                    <div class="fw-bold text-dark small mb-1">${escapeHtml(target.title)}</div>
+                    <div class="small text-secondary mb-2"><i class="bi bi-geo-alt text-danger me-1"></i>${escapeHtml(target.location_description)}</div>
+                    <a href="#/personnel/report/${target.id}" class="btn btn-xs btn-brand w-100">Mark Cleaned / Collected</a>
+                </div>
+            `).openPopup();
+
+            let routePolyline = null;
+
+            function renderHud(distanceText, durationText, startLabel) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                container.style.position = 'relative';
+
+                if (!activeHudEl) {
+                    activeHudEl = document.createElement('div');
+                    activeHudEl.className = 'gis-nav-hud';
+                    L.DomEvent.disableClickPropagation(activeHudEl);
+                    container.appendChild(activeHudEl);
+                }
+
+                const gmapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${startLat},${startLng}&destination=${destLat},${destLng}&travelmode=driving`;
+
+                activeHudEl.innerHTML = `
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="gis-nav-route-badge">
+                                <i class="bi bi-sign-turn-right-fill"></i>
+                                <span>${distanceText} &bull; ${durationText}</span>
+                            </span>
+                            <div>
+                                <div class="fw-bold text-dark small">${escapeHtml(target.tracking_code)} — ${escapeHtml(target.location_description)}</div>
+                                <div class="text-secondary" style="font-size: 0.74rem;">
+                                    <strong>Start:</strong> ${escapeHtml(startLabel)} &rarr; <strong>Destination:</strong> Pinpointed Bin (${destLat.toFixed(5)}, ${destLng.toFixed(5)})
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="EcoGIS.useMyGpsForRoute('${containerId}')">
+                                <i class="bi bi-crosshair me-1"></i>My GPS Start
+                            </button>
+                            <a href="${gmapsUrl}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
+                                <i class="bi bi-box-arrow-up-right me-1"></i>Google Maps
+                            </a>
+                            <a href="#/personnel/report/${target.id}" class="btn btn-xs btn-brand">
+                                <i class="bi bi-check2-circle me-1"></i>Mark Cleaned / Collected
+                            </a>
+                            <button type="button" class="btn btn-xs btn-danger" onclick="EcoGIS.exitBinRoute('${containerId}')">
+                                <i class="bi bi-x-lg me-1"></i>Exit Focus
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function drawRoute(sLat, sLng, label) {
+                startLat = sLat;
+                startLng = sLng;
+                startMarker.setLatLng([startLat, startLng]);
+
+                if (routePolyline) {
+                    routeLayer.removeLayer(routePolyline);
+                }
+
+                const straightDist = haversineMeters(startLat, startLng, destLat, destLng);
+                const fallbackDuration = `${Math.max(1, Math.round(straightDist / 250))} min drive`;
+
+                const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${destLng},${destLat}?overview=full&geometries=geojson`;
+                fetch(osrmUrl)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data && data.routes && data.routes.length > 0) {
+                            const route = data.routes[0];
+                            const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+                            routePolyline = L.polyline(coords, {
+                                color: '#2563eb',
+                                weight: 5,
+                                opacity: 0.88
+                            }).addTo(routeLayer);
+                            const distTxt = formatDistance(route.distance);
+                            const durMin = Math.max(1, Math.round(route.duration / 60));
+                            renderHud(distTxt, `${durMin} min`, label);
+                            map.fitBounds(routePolyline.getBounds(), { padding: [70, 70], maxZoom: 18 });
+                        } else {
+                            throw new Error('Fallback line');
+                        }
+                    })
+                    .catch(() => {
+                        routePolyline = L.polyline([[startLat, startLng], [destLat, destLng]], {
+                            color: '#2563eb',
+                            weight: 4,
+                            dashArray: '8, 8',
+                            opacity: 0.85
+                        }).addTo(routeLayer);
+                        renderHud(formatDistance(straightDist), fallbackDuration, label);
+                        map.fitBounds(routePolyline.getBounds(), { padding: [70, 70], maxZoom: 18 });
+                    });
+            }
+
+            startMarker.on('dragend', function (e) {
+                const pos = e.target.getLatLng();
+                drawRoute(pos.lat, pos.lng, `Custom Start (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`);
+            });
+
+            drawRoute(startLat, startLng, 'Minglanilla Municipal Hall (Dispatch Start)');
+
+            mapControllers[containerId].setGpsStart = function () {
+                if (!navigator.geolocation) {
+                    alert('Geolocation is not supported by your browser.');
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    function (pos) {
+                        drawRoute(pos.coords.latitude, pos.coords.longitude, 'My Live GPS Location');
+                    },
+                    function () {
+                        alert('Unable to retrieve GPS location. You can drag the blue START marker anywhere on the map.');
+                    },
+                    { enableHighAccuracy: true, timeout: 6000 }
+                );
+            };
+        }
+
+        function exitRouteFocus() {
+            clearNavigationHud();
+            map.setView(POBLACION_CENTER, DEFAULT_ZOOM);
+        }
 
         function loadReports(filterStatus = 'all', filterCategory = 'all') {
+            clearNavigationHud();
             markersLayer.clearLayers();
             let reports = EcoStore.getReports();
+            allReportsCache = reports.slice();
 
             if (filterStatus && filterStatus !== 'all') {
                 if (filterStatus === 'Outstanding') {
@@ -787,10 +1169,21 @@ const EcoGIS = (function () {
 
                 let actionBtn = '';
                 if (options.role === 'personnel') {
+                    const startBtn = `
+                        <button type="button" class="btn btn-sm btn-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-1" onclick="EcoGIS.startBinRoute('${containerId}', ${r.id})">
+                            <i class="bi bi-cursor-fill"></i> <span>Start Route to Bin</span>
+                        </button>
+                    `;
                     if (r.current_status === 'Pending') {
-                        actionBtn = `<a href="#/personnel/report/${r.id}" class="btn btn-sm btn-brand w-100 mt-2">Mark Cleaned / Collected</a>`;
+                        actionBtn = `
+                            ${startBtn}
+                            <a href="#/personnel/report/${r.id}" class="btn btn-sm btn-brand w-100 mt-1">Mark Cleaned / Collected</a>
+                        `;
                     } else {
-                        actionBtn = `<a href="#/personnel/report/${r.id}" class="btn btn-sm btn-outline-secondary w-100 mt-2">View Report Details</a>`;
+                        actionBtn = `
+                            ${startBtn}
+                            <a href="#/personnel/report/${r.id}" class="btn btn-sm btn-outline-secondary w-100 mt-1">View Report Details</a>
+                        `;
                     }
                 } else if (options.role === 'admin') {
                     actionBtn = `<a href="#/admin/report/${r.id}" class="btn btn-sm btn-outline-secondary w-100 mt-2">View Monitoring Details</a>`;
@@ -823,8 +1216,35 @@ const EcoGIS = (function () {
             });
         }
 
+        const controller = {
+            map,
+            loadReports,
+            startRouteToBin,
+            exitRouteFocus,
+            setGpsStart: function () {}
+        };
+        mapControllers[containerId] = controller;
+
         loadReports(options.initialStatus || 'all', options.initialCategory || 'all');
-        return { map, loadReports };
+        return controller;
+    }
+
+    function startBinRoute(containerId, reportId) {
+        const ctrl = mapControllers[containerId];
+        if (!ctrl) return;
+        ctrl.startRouteToBin(reportId);
+    }
+
+    function useMyGpsForRoute(containerId) {
+        const ctrl = mapControllers[containerId];
+        if (!ctrl || !ctrl.setGpsStart) return;
+        ctrl.setGpsStart();
+    }
+
+    function exitBinRoute(containerId) {
+        const ctrl = mapControllers[containerId];
+        if (!ctrl) return;
+        ctrl.exitRouteFocus();
     }
 
     function initDetailMap(containerId, lat, lng, trackingCode, status) {
@@ -849,7 +1269,10 @@ const EcoGIS = (function () {
     return {
         initReportPickerMap,
         initReportsMap,
-        initDetailMap
+        initDetailMap,
+        startBinRoute,
+        useMyGpsForRoute,
+        exitBinRoute
     };
 })();
 
@@ -1007,7 +1430,7 @@ const EcoApp = (function () {
                         <i class="bi bi-geo-alt-fill"></i>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <span class="text-white fw-bold fs-5">ECO TRACK</span>
+                        <span class="text-white fw-bold fs-5">Linis-Link</span>
                         <span class="service-area-pill d-none d-sm-inline-block">Minglanilla, Cebu</span>
                     </div>
                 </a>
@@ -1422,7 +1845,7 @@ const EcoApp = (function () {
                             <div class="brand-icon mx-auto mb-3" style="width: 44px; height: 44px; font-size: 1.25rem;">
                                 <i class="bi bi-geo-alt-fill"></i>
                             </div>
-                            <h1 class="h4 fw-bold mb-1">Sign In to ECO TRACK</h1>
+                            <h1 class="h4 fw-bold mb-1">Sign In to Linis-Link</h1>
                             <p class="text-secondary small mb-0">Minglanilla, Cebu (Poblacion Pilot Area)</p>
                         </div>
 
@@ -1566,7 +1989,7 @@ const EcoApp = (function () {
                 return;
             }
             EcoStore.setCurrentUser(res.user.id);
-            flash('Registration successful! Welcome to ECO TRACK.', 'success');
+            flash('Registration successful! Welcome to Linis-Link.', 'success');
             navigate('#/resident/dashboard');
         });
     }
@@ -1756,7 +2179,7 @@ const EcoApp = (function () {
                             </div>
                             <h1 class="h4 fw-bold mb-1">Pinpoint Full Garbage Bin on GIS Map</h1>
                             <p class="text-secondary small mb-0">
-                                Records report location, photo, time submitted, and status on the shared GIS map.
+                                Simply click on the map to pinpoint a full garbage bin. Adding a photo is optional.
                             </p>
                         </div>
                         <div>
@@ -1767,132 +2190,13 @@ const EcoApp = (function () {
                     </div>
                 </div>
 
-                <div class="col-lg-5">
-                    <div class="eco-card p-4">
-                        <form id="reportForm" novalidate>
-                            <input type="hidden" id="reportLat" value="">
-                            <input type="hidden" id="reportLng" value="">
-                            <input type="hidden" id="wasteCategorySelect" value="Full Garbage Bin">
-
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <label class="form-label mb-0">1. Select Waste Concern</label>
-                                    <span class="small text-secondary">Choose category</span>
-                                </div>
-                                <div class="category-choice-grid">
-                                    <div class="category-choice-card selected" data-value="Full Garbage Bin" data-title="Full Garbage Bin In Need of Collection">
-                                        <span class="check-pill"><i class="bi bi-check"></i></span>
-                                        <span class="category-icon"><i class="bi bi-trash3"></i></span>
-                                        <span class="category-label">Full Garbage Bin</span>
-                                    </div>
-                                    <div class="category-choice-card" data-value="Overflowing Bin" data-title="Overflowing Garbage Bin">
-                                        <span class="check-pill"><i class="bi bi-check"></i></span>
-                                        <span class="category-icon"><i class="bi bi-inboxes"></i></span>
-                                        <span class="category-label">Overflowing Bin</span>
-                                    </div>
-                                    <div class="category-choice-card" data-value="Uncollected Garbage" data-title="Uncollected Garbage Awaiting Pickup">
-                                        <span class="check-pill"><i class="bi bi-check"></i></span>
-                                        <span class="category-icon"><i class="bi bi-clock-history"></i></span>
-                                        <span class="category-label">Uncollected Bin</span>
-                                    </div>
-                                    <div class="category-choice-card" data-value="Bins Needing Cleaning" data-title="Garbage Bin In Need of Cleaning">
-                                        <span class="check-pill"><i class="bi bi-check"></i></span>
-                                        <span class="category-icon"><i class="bi bi-stars"></i></span>
-                                        <span class="category-label">Needs Cleaning</span>
-                                    </div>
-                                    <div class="category-choice-card" data-value="Scattered Waste" data-title="Scattered Waste Around Bin Area">
-                                        <span class="check-pill"><i class="bi bi-check"></i></span>
-                                        <span class="category-icon"><i class="bi bi-exclamation-diamond"></i></span>
-                                        <span class="category-label">Scattered Waste</span>
-                                    </div>
-                                    <div class="category-choice-card" data-value="Other Waste Concern" data-title="Community Waste Concern">
-                                        <span class="check-pill"><i class="bi bi-check"></i></span>
-                                        <span class="category-icon"><i class="bi bi-question-circle"></i></span>
-                                        <span class="category-label">Other Concern</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label" for="title">Report Title</label>
-                                <input type="text" class="form-control" id="title" value="Full Garbage Bin In Need of Collection" required>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label" for="location_description">
-                                    Street, Sitio, or Landmark in Poblacion, Minglanilla <span class="text-danger">*</span>
-                                </label>
-                                <input type="text" class="form-control" id="location_description" placeholder="e.g. Corner Caballero St., near Minglanilla Public Market" required>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label" for="description">Additional Details (Optional)</label>
-                                <textarea class="form-control" id="description" rows="2" placeholder="Describe the condition of the garbage bin or surrounding area..."></textarea>
-                            </div>
-
-                            <div class="mb-4">
-                                <label class="form-label">2. Upload Photo of Reported Bin</label>
-                                <div class="upload-dropzone" onclick="document.getElementById('photoInput').click()">
-                                    <div id="dropzonePrompt">
-                                        <i class="bi bi-camera text-success fs-3 d-block mb-1"></i>
-                                        <div class="fw-semibold text-dark small">Click to attach a photo of the garbage bin</div>
-                                        <div class="text-secondary" style="font-size: 0.75rem;">JPG, PNG, or WEBP</div>
-                                    </div>
-                                    <div id="photoPreviewContainer" style="display: none;">
-                                        <img id="photoPreviewImg" src="#" alt="Preview" class="img-fluid rounded border shadow-xs" style="max-height: 140px;">
-                                        <div class="small text-success fw-semibold mt-2"><i class="bi bi-check-circle-fill me-1"></i>Photo attached</div>
-                                    </div>
-                                </div>
-                                <input type="file" class="d-none" id="photoInput" accept="image/*">
-                            </div>
-
-                            <div class="pt-3 border-top">
-                                <button type="button" class="btn btn-secondary w-100 py-2 d-flex align-items-center justify-content-center gap-2" id="btnOpenConfirmModal" disabled>
-                                    <i class="bi bi-send-check"></i>
-                                    <span>Submit Waste Report</span>
-                                </button>
-                                <div class="text-center small text-secondary mt-2">
-                                    Pinpoint a location inside the green boundary on the map to enable submission.
-                                </div>
-                            </div>
-
-                            <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <div class="modal-content border-0 shadow-lg rounded-4">
-                                        <div class="modal-header border-bottom px-4 py-3">
-                                            <h5 class="modal-title h6 fw-bold mb-0">Confirm Waste Report</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        <div class="modal-body p-4">
-                                            <div class="mb-3">
-                                                <span class="badge bg-light text-dark border mb-2" id="modalPreviewCategory"></span>
-                                                <h6 class="fw-bold text-dark mb-0" id="modalPreviewTitle"></h6>
-                                            </div>
-                                            <div class="bg-light p-3 rounded-3 border mb-3 small">
-                                                <div class="mb-1"><strong class="text-dark">Location:</strong> <span id="modalPreviewLocation" class="text-secondary"></span></div>
-                                                <div><strong class="text-dark">GIS Coordinates:</strong> <span id="modalPreviewCoords" class="font-monospace text-dark"></span></div>
-                                            </div>
-                                            <div class="small text-secondary">
-                                                This report will be recorded with your pinpointed coordinates, photo, submission timestamp, and <strong>Pending (Outstanding)</strong> status on the shared GIS map.
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer border-top bg-light px-4 py-2">
-                                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Adjust Pin</button>
-                                            <button type="button" class="btn btn-brand btn-sm px-3" id="btnSubmitFormFinal">Confirm &amp; Submit</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                <div class="col-lg-7">
+                <!-- Step 1: Interactive GIS Map (Primary Action) -->
+                <div class="col-lg-8">
                     <div class="eco-card p-4 h-100 d-flex flex-column">
                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
                             <div>
-                                <h2 class="h6 fw-bold mb-0">3. Pinpoint Bin Location on Map</h2>
-                                <div class="text-secondary small">Click anywhere inside the Minglanilla Poblacion boundary to place the marker</div>
+                                <h2 class="h6 fw-bold mb-0">1. Pinpoint Bin Location on Map <span class="badge badge-status-completed ms-1">Required</span></h2>
+                                <div class="text-secondary small">Click anywhere inside the green boundary of Minglanilla Poblacion to place the pin</div>
                             </div>
                             <div>
                                 <button type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" id="btnLocateMe">
@@ -1902,7 +2206,7 @@ const EcoApp = (function () {
                         </div>
 
                         <div class="d-flex flex-wrap gap-1 mb-3 align-items-center">
-                            <span class="small fw-semibold text-secondary me-1">Landmarks:</span>
+                            <span class="small fw-semibold text-secondary me-1">Quick Pin:</span>
                             ${POBLACION_LANDMARKS.map(lm => `
                                 <button type="button" class="btn btn-xs btn-outline-secondary btn-landmark-jump" data-lat="${lm.lat}" data-lng="${lm.lng}" data-name="${escapeHtml(lm.name)}">
                                     ${escapeHtml(lm.name)}
@@ -1920,38 +2224,77 @@ const EcoApp = (function () {
                         </div>
                     </div>
                 </div>
+
+                <!-- Step 2: Optional Photo & Instant Submit -->
+                <div class="col-lg-4">
+                    <div class="eco-card p-4 h-100 d-flex flex-column justify-content-between">
+                        <form id="reportForm" class="d-flex flex-column h-100 justify-content-between" novalidate>
+                            <div>
+                                <input type="hidden" id="reportLat" value="">
+                                <input type="hidden" id="reportLng" value="">
+                                <input type="hidden" id="location_description" value="">
+
+                                <div class="mb-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h2 class="h6 fw-bold mb-0">2. Add Photo of Bin</h2>
+                                        <span class="badge bg-light text-secondary border">Optional</span>
+                                    </div>
+                                    <p class="text-secondary small mb-3">
+                                        You may attach a photo of the full garbage bin, or leave this blank and submit right away.
+                                    </p>
+
+                                    <div class="upload-dropzone" onclick="document.getElementById('photoInput').click()">
+                                        <div id="dropzonePrompt">
+                                            <i class="bi bi-camera text-success fs-2 d-block mb-2"></i>
+                                            <div class="fw-semibold text-dark small">Click to attach a photo (Optional)</div>
+                                            <div class="text-secondary mt-1" style="font-size: 0.75rem;">JPG, PNG, or WEBP</div>
+                                        </div>
+                                        <div id="photoPreviewContainer" style="display: none;">
+                                            <img id="photoPreviewImg" src="#" alt="Preview" class="img-fluid rounded border shadow-xs" style="max-height: 170px;">
+                                            <div class="small text-success fw-semibold mt-2">
+                                                <i class="bi bi-check-circle-fill me-1"></i>Photo attached
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <input type="file" class="d-none" id="photoInput" accept="image/*">
+                                    <div class="text-end mt-2" id="removePhotoWrapper" style="display: none;">
+                                        <button type="button" class="btn btn-xs btn-outline-secondary" id="btnRemovePhoto">
+                                            <i class="bi bi-x-lg me-1"></i>Remove Photo
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 rounded-3 bg-light border small text-secondary mb-4">
+                                    <div class="fw-semibold text-dark mb-1">
+                                        <i class="bi bi-info-circle text-success me-1"></i>Automatic Recording
+                                    </div>
+                                    Your pinpointed map coordinates, auto-detected Poblacion landmark, submission timestamp, and <strong>Pending (Outstanding)</strong> status will be recorded automatically.
+                                </div>
+                            </div>
+
+                            <div class="pt-3 border-top">
+                                <button type="submit" class="btn btn-secondary w-100 py-2 d-flex align-items-center justify-content-center gap-2" id="btnSubmitReport" disabled>
+                                    <i class="bi bi-geo-alt-fill"></i>
+                                    <span>Submit Pinpointed Bin</span>
+                                </button>
+                                <div class="text-center small text-secondary mt-2">
+                                    Pinpoint a location inside the green boundary on the map to submit.
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
         `;
 
-        const picker = EcoGIS.initReportPickerMap('pickerMap', 'reportLat', 'reportLng', 'coordinatePreview', 'btnOpenConfirmModal');
-        const categoryCards = document.querySelectorAll('.category-choice-card');
-        const hiddenCategorySelect = document.getElementById('wasteCategorySelect');
-        const titleInput = document.getElementById('title');
+        const picker = EcoGIS.initReportPickerMap('pickerMap', 'reportLat', 'reportLng', 'coordinatePreview', 'btnSubmitReport');
         let attachedPhotoDataUrl = null;
-
-        categoryCards.forEach(card => {
-            card.addEventListener('click', function () {
-                categoryCards.forEach(c => c.classList.remove('selected'));
-                this.classList.add('selected');
-                const val = this.getAttribute('data-value');
-                const defaultTitle = this.getAttribute('data-title');
-                hiddenCategorySelect.value = val;
-                if (titleInput && (!titleInput.value || titleInput.value.includes('Bin') || titleInput.value.includes('Garbage') || titleInput.value.includes('Waste') || titleInput.value.includes('Concern'))) {
-                    titleInput.value = defaultTitle;
-                }
-            });
-        });
 
         document.querySelectorAll('.btn-landmark-jump').forEach(btn => {
             btn.addEventListener('click', function () {
                 const lat = parseFloat(this.getAttribute('data-lat'));
                 const lng = parseFloat(this.getAttribute('data-lng'));
-                const name = this.getAttribute('data-name');
                 picker.setMarker(lat, lng);
-                const locInput = document.getElementById('location_description');
-                if (!locInput.value) {
-                    locInput.value = `Near ${name}, Poblacion, Minglanilla`;
-                }
             });
         });
 
@@ -1981,6 +2324,9 @@ const EcoApp = (function () {
         }
 
         const photoInput = document.getElementById('photoInput');
+        const removePhotoWrapper = document.getElementById('removePhotoWrapper');
+        const btnRemovePhoto = document.getElementById('btnRemovePhoto');
+
         if (photoInput) {
             photoInput.addEventListener('change', function () {
                 const file = this.files[0];
@@ -1991,47 +2337,41 @@ const EcoApp = (function () {
                         document.getElementById('photoPreviewImg').src = attachedPhotoDataUrl;
                         document.getElementById('photoPreviewContainer').style.display = 'block';
                         document.getElementById('dropzonePrompt').style.display = 'none';
+                        if (removePhotoWrapper) removePhotoWrapper.style.display = 'block';
                     };
                     reader.readAsDataURL(file);
                 }
             });
         }
 
-        const btnOpenConfirm = document.getElementById('btnOpenConfirmModal');
-        const confirmModalEl = document.getElementById('confirmModal');
-        const confirmModal = new bootstrap.Modal(confirmModalEl);
-        const btnFinalSubmit = document.getElementById('btnSubmitFormFinal');
+        if (btnRemovePhoto) {
+            btnRemovePhoto.addEventListener('click', function () {
+                attachedPhotoDataUrl = null;
+                photoInput.value = '';
+                document.getElementById('photoPreviewImg').src = '#';
+                document.getElementById('photoPreviewContainer').style.display = 'none';
+                document.getElementById('dropzonePrompt').style.display = 'block';
+                removePhotoWrapper.style.display = 'none';
+            });
+        }
 
-        btnOpenConfirm.addEventListener('click', function () {
-            const title = document.getElementById('title').value.trim();
-            const category = hiddenCategorySelect.value;
-            const location = document.getElementById('location_description').value.trim();
+        document.getElementById('reportForm').addEventListener('submit', function (e) {
+            e.preventDefault();
             const lat = document.getElementById('reportLat').value;
             const lng = document.getElementById('reportLng').value;
-
-            if (!location) {
-                alert('Please enter a street name or landmark address in Poblacion, Minglanilla.');
-                document.getElementById('location_description').focus();
+            if (!lat || !lng || !isPointInPoblacion(lat, lng)) {
+                alert('Please pinpoint a valid location inside the Minglanilla Poblacion boundary on the map.');
                 return;
             }
-
-            document.getElementById('modalPreviewTitle').innerText = title || 'Full Garbage Bin';
-            document.getElementById('modalPreviewCategory').innerText = category;
-            document.getElementById('modalPreviewLocation').innerText = location;
-            document.getElementById('modalPreviewCoords').innerText = `${lat}, ${lng}`;
-            confirmModal.show();
-        });
-
-        btnFinalSubmit.addEventListener('click', function () {
-            confirmModal.hide();
+            const autoLocation = document.getElementById('location_description').value.trim() || getNearestLandmarkLabel(lat, lng);
             const created = EcoStore.createReport({
                 resident_id: user.id,
-                title: document.getElementById('title').value.trim() || 'Full Garbage Bin',
-                description: document.getElementById('description').value.trim(),
-                waste_category: hiddenCategorySelect.value,
-                location_description: document.getElementById('location_description').value.trim(),
-                latitude: document.getElementById('reportLat').value,
-                longitude: document.getElementById('reportLng').value,
+                title: 'Full Garbage Bin',
+                description: `Pinpointed full garbage bin at ${autoLocation} (${lat}, ${lng}).`,
+                waste_category: 'Full Garbage Bin',
+                location_description: autoLocation,
+                latitude: lat,
+                longitude: lng,
                 photo_data_url: attachedPhotoDataUrl
             });
             flash(`Waste report ${created.tracking_code} submitted and pinned on the GIS map!`, 'success');
@@ -2477,6 +2817,9 @@ const EcoApp = (function () {
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-wrap gap-1 justify-content-end">
+                                                    <button type="button" class="btn btn-xs btn-primary" onclick="EcoGIS.startBinRoute('collectorDashboardMap', ${r.id})" title="Start route and focus on this pinpointed bin">
+                                                        <i class="bi bi-cursor-fill me-1"></i>Start
+                                                    </button>
                                                     <button type="button" class="btn btn-xs btn-brand" onclick="EcoApp.quickMarkReport(${r.id}, 'Collected')">Collected</button>
                                                     <button type="button" class="btn btn-xs btn-outline-secondary" onclick="EcoApp.quickMarkReport(${r.id}, 'Cleaned')">Cleaned</button>
                                                     <a href="#/personnel/report/${r.id}" class="btn btn-xs btn-outline-secondary">Open</a>
@@ -2503,7 +2846,7 @@ const EcoApp = (function () {
         EcoGIS.initReportsMap('collectorDashboardMap', { initialStatus: 'all', role: 'personnel' });
     }
 
-    function viewPersonnelMap(mainEl) {
+    function viewPersonnelMap(mainEl, params) {
         const user = EcoStore.getCurrentUser();
         if (!user || user.role !== 'personnel') {
             demoLogin('personnel');
@@ -2554,6 +2897,9 @@ const EcoApp = (function () {
                                                 <div class="text-secondary small mb-1"><i class="bi bi-geo-alt text-danger me-1"></i>${escapeHtml(r.location_description)}</div>
                                                 <div class="text-secondary mb-2" style="font-size: 0.72rem;">Submitted: ${formatDateTime(r.submission_timestamp)}</div>
                                                 <div class="d-flex flex-wrap gap-1 pt-2 border-top">
+                                                    <button type="button" class="btn btn-xs btn-primary" onclick="EcoGIS.startBinRoute('collectorFullRouteMap', ${r.id})" title="Start route and focus on this pinpointed bin">
+                                                        <i class="bi bi-cursor-fill me-1"></i>Start
+                                                    </button>
                                                     <button type="button" class="btn btn-xs btn-brand" onclick="EcoApp.quickMarkReport(${r.id}, 'Collected')">Mark Collected</button>
                                                     <button type="button" class="btn btn-xs btn-outline-secondary" onclick="EcoApp.quickMarkReport(${r.id}, 'Cleaned')">Mark Cleaned</button>
                                                     <a href="#/personnel/report/${r.id}" class="btn btn-xs btn-outline-secondary ms-auto">Details</a>
@@ -2579,6 +2925,12 @@ const EcoApp = (function () {
         filterSelect.addEventListener('change', function () {
             mapCtrl.loadReports(this.value, 'all');
         });
+        const startRouteId = params ? params.get('start_route') : null;
+        if (startRouteId) {
+            setTimeout(() => {
+                EcoGIS.startBinRoute('collectorFullRouteMap', startRouteId);
+            }, 200);
+        }
     }
 
     function viewPersonnelTasks(mainEl, params) {
@@ -2773,7 +3125,17 @@ const EcoApp = (function () {
                     </div>
 
                     <div class="eco-card p-4">
-                        <h2 class="h6 fw-bold mb-2">Pinpointed Bin Location on GIS Map</h2>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                            <h2 class="h6 fw-bold mb-0">Pinpointed Bin Location on GIS Map</h2>
+                            <div class="d-flex gap-1">
+                                <a href="#/personnel/map?start_route=${report.id}" class="btn btn-xs btn-primary">
+                                    <i class="bi bi-cursor-fill me-1"></i>Start Route to Bin
+                                </a>
+                                <a href="https://www.google.com/maps/dir/?api=1&destination=${report.latitude},${report.longitude}&travelmode=driving" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
+                                    <i class="bi bi-box-arrow-up-right me-1"></i>Google Maps
+                                </a>
+                            </div>
+                        </div>
                         <div id="collectorTaskMap" class="eco-map-container map-sm"></div>
                     </div>
                 </div>
@@ -3675,7 +4037,7 @@ const EcoApp = (function () {
         } else if (routePath === '/personnel/dashboard') {
             viewPersonnelDashboard(mainEl);
         } else if (routePath === '/personnel/map') {
-            viewPersonnelMap(mainEl);
+            viewPersonnelMap(mainEl, params);
         } else if (routePath === '/personnel/tasks') {
             viewPersonnelTasks(mainEl, params);
         } else if (routePath.startsWith('/personnel/report/')) {

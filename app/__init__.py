@@ -59,7 +59,7 @@ def create_app(config_name=None):
                 read_status=False
             ).count()
         return {
-            'app_title': 'ECO TRACK',
+            'app_title': 'Linis-Link',
             'app_subtitle': 'Waste Management System for Minglanilla, Cebu',
             'service_area_label': 'Minglanilla, Cebu (Poblacion Pilot Area)',
             'unread_notifications_count': unread_count

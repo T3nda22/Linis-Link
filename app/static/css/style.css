@@ -693,6 +693,35 @@ main {
     border-color: #fecdd3;
 }
 
+/* Google Maps-Style Route Navigation HUD for Collection Personnel */
+.gis-nav-hud {
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid #1e293b;
+    box-shadow: var(--shadow-md);
+    display: none;
+}
+
+.gis-nav-hud.active {
+    display: block;
+}
+
+.gis-nav-route-badge {
+    background: rgba(37, 99, 235, 0.25);
+    color: #93c5fd;
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+
 /* --------------------------------------------------------------------------
    Audit Timeline
    -------------------------------------------------------------------------- */

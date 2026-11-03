@@ -40,12 +40,12 @@ class ResidentRegistrationForm(FlaskForm):
 
 class ReportSubmissionForm(FlaskForm):
     """
-    Waste report submission form allowing residents of Minglanilla (Poblacion pilot area)
-    to pinpoint full garbage bins on a GIS map and record location, photo, time submitted, and status.
+    Streamlined waste report submission form allowing residents of Minglanilla (Poblacion pilot area)
+    to simply pinpoint full garbage bins on a GIS map and optionally attach a photo.
     """
     title = StringField('Report Title', validators=[
-        DataRequired(),
-        Length(min=5, max=140, message='Title must be between 5 and 140 characters.')
+        Optional(),
+        Length(max=140)
     ])
     waste_category = SelectField('Waste Concern Type', choices=[
         ('Full Garbage Bin', 'Full Garbage Bin In Need of Collection'),
@@ -54,21 +54,22 @@ class ReportSubmissionForm(FlaskForm):
         ('Bins Needing Cleaning', 'Garbage Bin In Need of Cleaning / Sanitation'),
         ('Scattered Waste', 'Scattered Waste Around Bin Area'),
         ('Other Waste Concern', 'Other Waste-Related Concern')
-    ], validators=[DataRequired()])
-    location_description = StringField('Specific Street, Sitio, or Landmark in Poblacion, Minglanilla', validators=[
-        DataRequired(),
-        Length(min=5, max=250, message='Please provide a clear street name, sitio, or landmark near the reported bin.')
+    ], default='Full Garbage Bin', validators=[Optional()])
+    location_description = StringField('Location in Poblacion, Minglanilla (Auto-detected)', validators=[
+        Optional(),
+        Length(max=250)
     ])
-    description = TextAreaField('Description of the Waste Concern', validators=[
+    description = TextAreaField('Optional Remarks', validators=[
         Optional(),
         Length(max=1000)
     ])
     latitude = HiddenField('Latitude', validators=[DataRequired()])
     longitude = HiddenField('Longitude', validators=[DataRequired()])
-    photo = FileField('Upload Photo of Reported Bin (Recommended)', validators=[
+    photo = FileField('Upload Photo of Reported Bin (Optional)', validators=[
+        Optional(),
         FileAllowed(['jpg', 'jpeg', 'png', 'webp'], 'Only images (.jpg, .jpeg, .png, .webp) are allowed.')
     ])
-    submit = SubmitField('Submit Waste Report')
+    submit = SubmitField('Submit Pinpointed Bin')
 
     def validate_latitude(self, field):
         try:

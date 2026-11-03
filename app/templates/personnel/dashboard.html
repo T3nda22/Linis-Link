@@ -132,6 +132,9 @@
                             </td>
                             <td>
                                 <div class="d-flex flex-wrap gap-1 justify-content-end">
+                                    <button type="button" class="btn btn-xs btn-primary" onclick="EcoGIS.startBinRoute('collectorDashboardMap', {{ r.id }}, {{ r.latitude }}, {{ r.longitude }}, '{{ r.tracking_code }}', '{{ r.location_description|replace("'", "\\'") }}', '{{ r.current_status }}')">
+                                        <i class="bi bi-cursor-fill me-1"></i>Start
+                                    </button>
                                     <form method="POST" action="{{ url_for('personnel.quick_mark_report', report_id=r.id) }}" class="d-inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="status" value="Collected">

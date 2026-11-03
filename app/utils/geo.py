@@ -136,11 +136,37 @@ def validate_coordinates(lat, lng):
     if not is_point_in_poblacion(lat_f, lng_f):
         return False, (
             "The selected location is outside the authorized service area. "
-            "ECO TRACK exclusively serves Barangay Poblacion (Wards 1–4), Minglanilla, Cebu. "
+            "Linis-Link exclusively serves Barangay Poblacion (Wards 1–4), Minglanilla, Cebu. "
             "Please select a location within the highlighted green boundary on the map."
         )
 
     return True, None
+
+
+def get_nearest_landmark_label(lat: float, lng: float) -> str:
+    """
+    Returns a human-readable location label in Barangay Poblacion, Minglanilla
+    based on the nearest reference landmark to the pinpointed (lat, lng).
+    """
+    try:
+        lat_f = float(lat)
+        lng_f = float(lng)
+    except (ValueError, TypeError):
+        return "Barangay Poblacion, Minglanilla, Cebu"
+
+    nearest = None
+    min_dist_sq = float('inf')
+    for lm in POBLACION_LANDMARKS:
+        d_lat = lat_f - lm['lat']
+        d_lng = lng_f - lm['lng']
+        dist_sq = d_lat * d_lat + d_lng * d_lng
+        if dist_sq < min_dist_sq:
+            min_dist_sq = dist_sq
+            nearest = lm
+
+    if nearest:
+        return f"Near {nearest['name']}, {nearest['zone']}, Minglanilla"
+    return f"Poblacion, Minglanilla ({lat_f:.5f}, {lng_f:.5f})"
 
 
 def get_poblacion_geojson():

@@ -88,7 +88,15 @@
 
         <!-- Interactive GIS Map -->
         <div class="eco-card p-4">
-            <h2 class="h6 fw-bold mb-2">Pinpointed Bin Location on GIS Map</h2>
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Pinpointed Bin Location &amp; Route Navigation</h2>
+                    <div class="small text-secondary">Click <strong>Start Route to Bin</strong> to focus and display the route from your start location</div>
+                </div>
+                <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1" onclick="EcoGIS.startBinRoute('collectorTaskMap', {{ report.id }}, {{ report.latitude }}, {{ report.longitude }}, '{{ report.tracking_code }}', '{{ report.location_description|replace("'", "\\'") }}', '{{ report.current_status }}')">
+                    <i class="bi bi-cursor-fill"></i> <span>Start Route to Bin</span>
+                </button>
+            </div>
             <div id="collectorTaskMap" class="eco-map-container map-sm"></div>
         </div>
     </div>
