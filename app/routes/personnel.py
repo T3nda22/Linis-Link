@@ -5,6 +5,7 @@ from app.models import db, WasteReport, User
 from app.forms import PersonnelMarkReportForm
 from app.utils.security import personnel_required, save_uploaded_photo, record_status_change, notify_user
 from app.utils.geo import POBLACION_LANDMARKS
+from app.routes.main import _get_default_schedules
 
 personnel_bp = Blueprint('personnel', __name__, url_prefix='/personnel')
 
@@ -16,30 +17,37 @@ def dashboard():
     """
     Garbage Collection Personnel Dashboard:
     - Views all resident-submitted reports as markers on the shared GIS-based map
-    - Lists Outstanding (Pending) bins that need cleaning or collection
-    - Allows personnel to directly mark reported bins as Cleaned or Collected
+    - Lists Outstanding (Pending / In Progress) bins that need cleaning or collection
+    - Allows personnel to directly mark reported bins as In Progress, Cleaned, or Collected
     """
     all_reports = WasteReport.query.order_by(WasteReport.submission_timestamp.desc()).all()
 
     total_reports = len(all_reports)
+    pending_count = sum(1 for r in all_reports if r.current_status == 'Pending')
+    in_progress_count = sum(1 for r in all_reports if r.current_status == 'In Progress')
     outstanding_count = sum(1 for r in all_reports if r.is_outstanding)
     collected_count = sum(1 for r in all_reports if r.current_status == 'Collected')
     cleaned_count = sum(1 for r in all_reports if r.current_status == 'Cleaned')
     addressed_count = collected_count + cleaned_count
 
-    # Outstanding reports needing collection or cleaning (oldest or newest)
+    # Outstanding reports needing collection or cleaning
     outstanding_reports = [r for r in all_reports if r.is_outstanding]
     recently_addressed = [r for r in all_reports if r.is_addressed][:5]
+    schedules = _get_default_schedules()
 
     return render_template(
         'personnel/dashboard.html',
         total_reports=total_reports,
+        pending_count=pending_count,
+        in_progress_count=in_progress_count,
+        completed_count=addressed_count,
         outstanding_count=outstanding_count,
         collected_count=collected_count,
         cleaned_count=cleaned_count,
         addressed_count=addressed_count,
         outstanding_reports=outstanding_reports,
         recently_addressed=recently_addressed,
+        schedules=schedules[:5],
         landmarks=POBLACION_LANDMARKS
     )
 
@@ -180,11 +188,12 @@ def quick_mark_report(report_id):
     """
     report = WasteReport.query.get_or_404(report_id)
     new_status = request.form.get('status', 'Collected')
-    if new_status not in ('Collected', 'Cleaned'):
+    if new_status not in ('In Progress', 'Collected', 'Cleaned'):
         new_status = 'Collected'
 
     report.resolved_by_user_id = current_user.id
-    report.resolved_timestamp = datetime.utcnow()
+    if new_status in ('Collected', 'Cleaned'):
+        report.resolved_timestamp = datetime.utcnow()
     if not report.collection_notes:
         report.collection_notes = f"Marked as {new_status} by {current_user.full_name}."
 

@@ -1,0 +1,144 @@
+{% extends "shared/base.html" %}
+{% block title %}Reports &amp; Analytics — LinisLink Minglanilla{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <div class="eyebrow-badge mb-1">
+            <i class="bi bi-bar-chart-fill"></i>
+            <span>Analytical Reports &amp; Operational Summaries &bull; Minglanilla</span>
+        </div>
+        <h2 class="h4 fw-bold mb-0">Waste Collection Monitoring &amp; Analytics</h2>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Print Summary Report
+        </button>
+        {% if current_user.is_authenticated and current_user.is_admin %}
+        <a href="{{ url_for('admin.audit_log') }}" class="btn btn-sm btn-brand">
+            <i class="bi bi-clock-history me-1"></i>Full Status Audit Log
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 4 Top KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green"><i class="bi bi-file-earmark-text-fill"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Total Reports</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ total_reports }}</div>
+                    <span class="linis-kpi-trend up-green">100%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle orange"><i class="bi bi-clock-fill"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Pending</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ pending_count }}</div>
+                    <span class="linis-kpi-trend up-orange">Awaiting Crew</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle blue"><i class="bi bi-truck"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">In Progress</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ in_progress_count }}</div>
+                    <span class="linis-kpi-trend up-blue">En Route</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green"><i class="bi bi-check-lg"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Completed ({{ resolution_rate }}%)</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ completed_count }}</div>
+                    <span class="linis-kpi-trend up-green">{{ collected_count }} Coll / {{ cleaned_count }} Cln</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Breakdown by Waste Category -->
+    <div class="col-lg-5">
+        <div class="linis-card p-4 h-100">
+            <h3 class="h6 fw-bold mb-3 pb-2 border-bottom">
+                <i class="bi bi-pie-chart-fill text-success me-2"></i>Reported Concerns by Waste Category
+            </h3>
+            <div class="vstack gap-3">
+                {% for cat, cnt in category_counts.items() %}
+                {% set pct = ((cnt / total_reports) * 100)|round(1) if total_reports > 0 else 0 %}
+                <div>
+                    <div class="d-flex justify-content-between small fw-semibold mb-1">
+                        <span>{{ cat }}</span>
+                        <span>{{ cnt }} reports ({{ pct }}%)</span>
+                    </div>
+                    <div class="progress" style="height: 9px; border-radius: 999px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ pct }}%;"></div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-secondary small">No waste reports recorded yet.</div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-4 pt-3 border-top small text-secondary">
+                <div class="fw-bold text-dark mb-1">Disposal &amp; MRF Summary (RA 9003)</div>
+                <div>&bull; Primary Recovery Destination: <strong>Minglanilla Materials Recovery Facility (MRF)</strong></div>
+                <div>&bull; Active Barangay Pilot Zone: <strong>Barangay Poblacion (Wards 1–4)</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Collection & Status Activity Log -->
+    <div class="col-lg-7">
+        <div class="linis-card p-4 h-100">
+            <h3 class="h6 fw-bold mb-3 pb-2 border-bottom">
+                <i class="bi bi-clock-history text-success me-2"></i>Recent Collection &amp; Disposal Activity Log
+            </h3>
+            <div class="table-responsive">
+                <table class="linis-schedule-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Status Update</th>
+                            <th>Personnel / Actor</th>
+                            <th>Remarks</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in history_records[:8] %}
+                        <tr>
+                            <td class="font-monospace fw-bold">{{ h.report.tracking_code if h.report else 'N/A' }}</td>
+                            <td>
+                                <span class="badge {{ h.new_status | status_badge_class }}">{{ h.new_status }}</span>
+                            </td>
+                            <td class="small fw-semibold">{{ h.updated_by.full_name if h.updated_by else 'User' }}</td>
+                            <td class="small text-secondary">{{ h.note }}</td>
+                            <td class="small text-secondary">{{ h.timestamp | format_datetime }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

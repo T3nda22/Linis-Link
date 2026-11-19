@@ -15,43 +15,45 @@ const EcoGIS = (function () {
     // Registry of active map instances by containerId for route navigation
     const mapInstances = {};
 
-    // Status colors matching the research workflow:
-    // Pending (Outstanding) -> Collected / Cleaned (Addressed)
+    // Status colors matching the LinisLink Dashboard UI:
+    // Pending (Red Pin) -> In Progress (Orange Pin) -> Completed/Collected/Cleaned (Green Pin)
     const STATUS_COLORS = {
-        'Pending': '#f59e0b',     // Amber: Outstanding (Needs Cleaning / Collection)
-        'Collected': '#059669',   // Emerald: Addressed (Marked as Collected)
-        'Cleaned': '#0d9488'      // Teal: Addressed (Marked as Cleaned)
+        'Pending': '#ef4444',      // Red Pin: Pending
+        'In Progress': '#f59e0b',  // Orange Pin: In Progress
+        'Collected': '#16a34a',    // Green Pin: Completed (Collected)
+        'Cleaned': '#16a34a',      // Green Pin: Completed (Cleaned)
+        'Completed': '#16a34a'     // Green Pin: Completed
     };
 
     const STATUS_LABELS = {
-        'Pending': 'Pending (Outstanding)',
-        'Collected': 'Collected (Addressed)',
-        'Cleaned': 'Cleaned (Addressed)'
+        'Pending': 'Pending',
+        'In Progress': 'In Progress',
+        'Collected': 'Completed (Collected)',
+        'Cleaned': 'Completed (Cleaned)',
+        'Completed': 'Completed'
     };
 
     function createStatusIcon(status) {
-        const color = STATUS_COLORS[status] || '#f59e0b';
-        const symbol = status === 'Pending' ? '!' : '✓';
+        const color = STATUS_COLORS[status] || '#ef4444';
         return L.divIcon({
             className: 'custom-leaflet-marker',
             html: `<div style="
                 background-color: ${color};
-                width: 28px;
-                height: 28px;
-                border-radius: 50%;
+                width: 30px;
+                height: 30px;
+                border-radius: 50% 50% 50% 0;
+                transform: rotate(-45deg);
                 border: 2.5px solid #ffffff;
-                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.32);
+                box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                color: white;
-                font-size: 13px;
-                font-weight: 700;
-                font-family: 'Inter', sans-serif;
-            ">${symbol}</div>`,
-            iconSize: [28, 28],
-            iconAnchor: [14, 14],
-            popupAnchor: [0, -14]
+            ">
+                <span style="transform: rotate(45deg); width: 9px; height: 9px; background: #ffffff; border-radius: 50%;"></span>
+            </div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 30],
+            popupAnchor: [0, -28]
         });
     }
 
@@ -152,21 +154,21 @@ const EcoGIS = (function () {
     }
 
     function addLegendControl(map) {
-        const legend = L.control({ position: 'bottomright' });
+        const legend = L.control({ position: 'bottomleft' });
         legend.onAdd = function () {
             const div = L.DomUtil.create('div', 'map-legend-box');
             div.innerHTML = `
-                <div class="fw-bold mb-2 pb-1 border-bottom text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.04em; color: #475569;">
-                    GIS Marker Legend
+                <div class="map-legend-item">
+                    <span class="legend-dot" style="background-color: #ef4444;"></span>
+                    <span>Pending</span>
                 </div>
-                ${Object.entries(STATUS_COLORS).map(([status, color]) => `
-                    <div class="map-legend-item">
-                        <span class="legend-dot" style="background-color: ${color};"></span>
-                        <span style="font-size: 0.75rem; color: #1e293b;">${STATUS_LABELS[status] || status}</span>
-                    </div>
-                `).join('')}
-                <div class="mt-2 pt-1 border-top text-secondary" style="font-size: 0.68rem;">
-                    Dashed border: Minglanilla Poblacion
+                <div class="map-legend-item">
+                    <span class="legend-dot" style="background-color: #f59e0b;"></span>
+                    <span>In Progress</span>
+                </div>
+                <div class="map-legend-item">
+                    <span class="legend-dot" style="background-color: #16a34a;"></span>
+                    <span>Completed</span>
                 </div>
             `;
             return div;

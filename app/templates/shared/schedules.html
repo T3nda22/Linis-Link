@@ -1,0 +1,138 @@
+{% extends "shared/base.html" %}
+{% block title %}Collection Schedule — LinisLink Minglanilla{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="linis-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
+                <div>
+                    <div class="eyebrow-badge mb-1">
+                        <i class="bi bi-calendar-check-fill"></i>
+                        <span>Regular Scheduled Collection &bull; Minglanilla</span>
+                    </div>
+                    <h2 class="h4 fw-bold mb-1">Waste Collection Schedule Management</h2>
+                    <p class="text-secondary small mb-0">
+                        Predetermined barangay collection schedules classified by area and waste type (RA 9003).
+                    </p>
+                </div>
+                <span class="badge-on-schedule">{{ schedules|length }} Active Schedules</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="linis-schedule-table">
+                    <thead>
+                        <tr>
+                            <th>Area / Barangay Zone</th>
+                            <th>Waste Type</th>
+                            <th>Collection Day &amp; Time</th>
+                            <th>Assigned Crew</th>
+                            <th>Status</th>
+                            {% if current_user.is_authenticated and (current_user.is_admin or current_user.is_personnel) %}
+                            <th class="text-end">Update</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in schedules %}
+                        <tr>
+                            <td class="fw-bold text-dark">
+                                <i class="bi bi-geo-alt-fill text-success me-1"></i>{{ s.area_name }}
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ s.waste_type }}</span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">{{ s.collection_day }}</div>
+                                <div class="small text-secondary">{{ s.collection_time }}</div>
+                            </td>
+                            <td>
+                                <div class="small fw-semibold text-dark">{{ s.assigned_personnel }}</div>
+                                <div class="small text-secondary">{{ s.vehicle_unit }}</div>
+                            </td>
+                            <td>
+                                <span class="badge-on-schedule">{{ s.status }}</span>
+                            </td>
+                            {% if current_user.is_authenticated and (current_user.is_admin or current_user.is_personnel) %}
+                            <td class="text-end">
+                                <form action="{{ url_for('main.update_schedule_status', schedule_id=s.id) }}" method="POST" class="d-inline-flex gap-1">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="status" class="form-select form-select-sm" style="width: 130px;" onchange="this.form.submit()">
+                                        <option value="On Schedule" {% if s.status == 'On Schedule' %}selected{% endif %}>On Schedule</option>
+                                        <option value="In Progress" {% if s.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                        <option value="Completed" {% if s.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                        <option value="Delayed" {% if s.status == 'Delayed' %}selected{% endif %}>Delayed</option>
+                                    </select>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="linis-card p-4 mb-4">
+            <h3 class="h6 fw-bold mb-2 pb-2 border-bottom">
+                <i class="bi bi-plus-circle-fill text-success me-1"></i>Publish Collection Schedule
+            </h3>
+            <p class="text-secondary small mb-3">
+                Add or update a regular waste collection schedule for a zone or street in Minglanilla.
+            </p>
+            <form action="{{ url_for('main.schedules') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Area / Barangay Zone</label>
+                    <input type="text" name="area_name" class="form-control form-control-sm" placeholder="e.g. Poblacion Proper / Ward 1" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Waste Type (RA 9003 Policy)</label>
+                    <select name="waste_type" class="form-select form-select-sm">
+                        <option value="Residual Waste">Residual Waste</option>
+                        <option value="Biodegradable">Biodegradable</option>
+                        <option value="Recyclable">Recyclable</option>
+                        <option value="Special Waste">Special Waste</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Collection Day</label>
+                    <input type="text" name="collection_day" class="form-control form-control-sm" placeholder="e.g. Apr. 30, 2026 (Wed)" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Collection Window</label>
+                    <input type="text" name="collection_time" class="form-control form-control-sm" value="06:00 AM - 09:00 AM">
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Assigned Personnel</label>
+                        <input type="text" name="assigned_personnel" class="form-control form-control-sm" value="Danilo Santos">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Collection Vehicle</label>
+                        <input type="text" name="vehicle_unit" class="form-control form-control-sm" value="Truck MGL-01">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-brand w-100">
+                    <i class="bi bi-calendar-plus me-1"></i>Save Schedule
+                </button>
+            </form>
+        </div>
+
+        <div class="linis-card p-4">
+            <h3 class="h6 fw-bold mb-2">Regular vs. On-Demand Collection</h3>
+            <p class="small text-secondary mb-2">
+                <strong>1. Regular Scheduled Collection:</strong> Conducted according to the predetermined schedule above. Residents do not need to submit a separate request for regular pickup.
+            </p>
+            <p class="small text-secondary mb-3">
+                <strong>2. On-Demand Pinpoint Report:</strong> If a public bin is full, overflowing, or uncollected, residents pinpoint the exact location on the LinisLink GIS map.
+            </p>
+            <a href="{{ url_for('resident.new_report') if (current_user.is_authenticated and current_user.is_resident) else url_for('auth.demo_login', role='resident') }}" class="btn btn-outline-success btn-sm w-100">
+                <i class="bi bi-geo-alt-fill me-1"></i>Pinpoint Full Bin on Map
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

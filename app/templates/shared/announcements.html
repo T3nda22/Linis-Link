@@ -1,0 +1,159 @@
+{% extends "shared/base.html" %}
+{% block title %}Announcements &amp; Waste Segregation Guide — LinisLink Minglanilla{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column: RA 9003 Segregation Guide + Community Announcements -->
+    <div class="col-lg-8">
+        <!-- RA 9003 Waste Segregation Information & Education (PDF Module G) -->
+        <div class="linis-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <div>
+                    <div class="eyebrow-badge mb-1">
+                        <i class="bi bi-recycle"></i>
+                        <span>Republic Act No. 9003 &bull; Ecological Solid Waste Management</span>
+                    </div>
+                    <h2 class="h5 fw-bold mb-0">Minglanilla Waste Classification &amp; Segregation Guide</h2>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 border h-100" style="background: #f0fdf4; border-color: #bbf7d0 !important;">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge bg-success">1. Biodegradable (Compostable)</span>
+                        </div>
+                        <p class="small text-secondary mb-2">
+                            Food scraps, kitchen waste, fruit/vegetable peelings, yard trimmings, dry leaves, and garden waste.
+                        </p>
+                        <div class="small fw-semibold text-dark">
+                            <i class="bi bi-arrow-right-circle text-success me-1"></i>Handling: Keep dry from plastics; ideal for barangay composting &amp; organic recovery.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 border h-100" style="background: #eff6ff; border-color: #bfdbfe !important;">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge bg-primary">2. Recyclable Materials (MRF)</span>
+                        </div>
+                        <p class="small text-secondary mb-2">
+                            Clean PET plastic bottles, aluminum cans, tin cans, cardboard, newspapers, white paper, and intact glass bottles.
+                        </p>
+                        <div class="small fw-semibold text-dark">
+                            <i class="bi bi-arrow-right-circle text-primary me-1"></i>Handling: Rinse and flatten before Saturday MRF recovery collection.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 border h-100" style="background: #fffbeb; border-color: #fde68a !important;">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge bg-warning text-dark">3. Residual Waste</span>
+                        </div>
+                        <p class="small text-secondary mb-2">
+                            Non-compostable and non-recyclable materials such as candy wrappers, sachets, soiled styrofoam, and worn fabrics.
+                        </p>
+                        <div class="small fw-semibold text-dark">
+                            <i class="bi bi-arrow-right-circle text-warning me-1"></i>Handling: Secure in tied bags for scheduled municipal residual truck pickup.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 border h-100" style="background: #fef2f2; border-color: #fecaca !important;">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge bg-danger">4. Special / Household Hazardous</span>
+                        </div>
+                        <p class="small text-secondary mb-2">
+                            Broken fluorescent bulbs, batteries, paint cans, expired electronics (e-waste), and bulky household items.
+                        </p>
+                        <div class="small fw-semibold text-dark">
+                            <i class="bi bi-arrow-right-circle text-danger me-1"></i>Handling: Do not mix with regular trash; submit a Special Collection report.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Community Announcements & Clean-Up Drives -->
+        <div class="linis-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h2 class="h5 fw-bold mb-0">
+                    <i class="bi bi-megaphone-fill text-success me-2"></i>Community Announcements &amp; Clean-Up Drives
+                </h2>
+                <span class="badge bg-light text-dark border">{{ announcements|length }} Published</span>
+            </div>
+
+            <div class="vstack gap-3">
+                {% for a in announcements %}
+                <div class="p-3 rounded-3 border bg-light">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <span class="badge-on-schedule">{{ a.category }}</span>
+                        <span class="small text-secondary"><i class="bi bi-calendar3 me-1"></i>{{ a.event_date }}</span>
+                    </div>
+                    <h3 class="h6 fw-bold text-dark mb-1">{{ a.title }}</h3>
+                    <p class="small text-secondary mb-2">{{ a.content }}</p>
+                    <div class="small text-dark fw-semibold">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ a.location }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Publish Announcement Form + Link to Research Scope -->
+    <div class="col-lg-4">
+        <div class="linis-card p-4 mb-4">
+            <h3 class="h6 fw-bold mb-2 pb-2 border-bottom">
+                <i class="bi bi-plus-circle-fill text-success me-1"></i>Publish Community Announcement
+            </h3>
+            <p class="text-secondary small mb-3">
+                Post clean-up drive schedules, schedule reminders, or segregation advisories for Minglanilla residents.
+            </p>
+            <form action="{{ url_for('main.announcements') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Announcement Title</label>
+                    <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g. Poblacion Coastal Clean-Up Drive" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Category</label>
+                    <select name="category" class="form-select form-select-sm">
+                        <option value="Clean-Up Drive">Clean-Up Drive</option>
+                        <option value="Segregation Advisory">Segregation Advisory</option>
+                        <option value="Collection Schedule">Collection Schedule</option>
+                        <option value="Barangay Notice">Barangay Notice</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Date / Schedule</label>
+                    <input type="text" name="event_date" class="form-control form-control-sm" placeholder="e.g. Saturday, 6:00 AM - 10:00 AM" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Location</label>
+                    <input type="text" name="location" class="form-control form-control-sm" value="Barangay Poblacion, Minglanilla, Cebu">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Details</label>
+                    <textarea name="content" rows="3" class="form-control form-control-sm" placeholder="Enter announcement details..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-brand w-100">
+                    <i class="bi bi-send-fill me-1"></i>Publish Announcement
+                </button>
+            </form>
+        </div>
+
+        <div class="linis-card p-4">
+            <h3 class="h6 fw-bold mb-2">LinisLink Project Guide &amp; Scope</h3>
+            <p class="small text-secondary mb-3">
+                View the complete RRL synthesis, system actors, operational workflow, and scope &amp; limitations for Minglanilla, Cebu.
+            </p>
+            <a href="{{ url_for('main.about') }}" class="btn btn-outline-secondary btn-sm w-100">
+                <i class="bi bi-journal-text me-1"></i>View Research &amp; Scope Document
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

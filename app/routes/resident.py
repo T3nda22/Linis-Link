@@ -4,6 +4,7 @@ from app.models import db, WasteReport, Notification, User
 from app.forms import ReportSubmissionForm
 from app.utils.security import resident_required, save_uploaded_photo, record_status_change, notify_user
 from app.utils.geo import is_point_in_poblacion, get_nearest_landmark_label, POBLACION_LANDMARKS
+from app.routes.main import _get_default_schedules
 
 resident_bp = Blueprint('resident', __name__, url_prefix='/resident')
 
@@ -18,10 +19,13 @@ def dashboard():
     ).all()
 
     total_submitted = len(my_reports)
+    pending_count = sum(1 for r in my_reports if r.current_status == 'Pending')
+    in_progress_count = sum(1 for r in my_reports if r.current_status == 'In Progress')
     outstanding_count = sum(1 for r in my_reports if r.is_outstanding)
     collected_count = sum(1 for r in my_reports if r.current_status == 'Collected')
     cleaned_count = sum(1 for r in my_reports if r.current_status == 'Cleaned')
     addressed_count = collected_count + cleaned_count
+    schedules = _get_default_schedules()
 
     notifications = Notification.query.filter_by(
         recipient_user_id=current_user.id
@@ -31,10 +35,14 @@ def dashboard():
         'resident/dashboard.html',
         reports=my_reports[:5],
         total_submitted=total_submitted,
+        pending_count=pending_count,
+        in_progress_count=in_progress_count,
+        completed_count=addressed_count,
         outstanding_count=outstanding_count,
         collected_count=collected_count,
         cleaned_count=cleaned_count,
         addressed_count=addressed_count,
+        schedules=schedules[:5],
         notifications=notifications
     )
 

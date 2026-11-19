@@ -50,10 +50,14 @@ def reports_geojson():
     query = WasteReport.query
 
     if status_filter and status_filter != 'all':
-        if status_filter in ('Outstanding', 'outstanding', 'Pending'):
+        if status_filter in ('Outstanding', 'outstanding'):
+            query = query.filter(WasteReport.current_status.in_(['Pending', 'In Progress']))
+        elif status_filter == 'Pending':
             query = query.filter(WasteReport.current_status == 'Pending')
-        elif status_filter in ('Addressed', 'addressed'):
-            query = query.filter(WasteReport.current_status.in_(['Collected', 'Cleaned']))
+        elif status_filter == 'In Progress':
+            query = query.filter(WasteReport.current_status == 'In Progress')
+        elif status_filter in ('Addressed', 'addressed', 'Completed'):
+            query = query.filter(WasteReport.current_status.in_(['Collected', 'Cleaned', 'Completed']))
         else:
             query = query.filter(WasteReport.current_status == status_filter)
 

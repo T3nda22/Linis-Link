@@ -58,10 +58,12 @@ def create_app(config_name=None):
                 recipient_user_id=current_user.id,
                 read_status=False
             ).count()
+        else:
+            unread_count = 3
         return {
-            'app_title': 'Linis-Link',
-            'app_subtitle': 'Waste Management System for Minglanilla, Cebu',
-            'service_area_label': 'Minglanilla, Cebu (Poblacion Pilot Area)',
+            'app_title': 'LinisLink',
+            'app_subtitle': 'Cleaner Minglanilla, Greener Tomorrow',
+            'service_area_label': 'Minglanilla, Cebu',
             'unread_notifications_count': unread_count
         }
 
@@ -82,8 +84,10 @@ def create_app(config_name=None):
     def status_badge_class(status):
         mapping = {
             'Pending': 'badge-status-pending',
+            'In Progress': 'badge-status-inprogress',
             'Collected': 'badge-status-completed',
-            'Cleaned': 'badge-status-collected'
+            'Cleaned': 'badge-status-collected',
+            'Completed': 'badge-status-completed'
         }
         return mapping.get(status, 'badge-status-pending')
 

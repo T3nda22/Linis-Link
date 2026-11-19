@@ -138,34 +138,52 @@ class WasteReport(db.Model):
 
     @property
     def is_outstanding(self):
-        """Returns True if the waste concern remains outstanding (Pending collection/cleaning)."""
-        return self.current_status == 'Pending'
+        """Returns True if the waste concern remains outstanding (Pending or In Progress)."""
+        return self.current_status in ('Pending', 'In Progress')
+
+    @property
+    def is_in_progress(self):
+        """Returns True if collection personnel are currently assigned or en route."""
+        return self.current_status == 'In Progress'
 
     @property
     def is_addressed(self):
-        """Returns True if garbage collection personnel have marked the bin as Cleaned or Collected."""
-        return self.current_status in ('Collected', 'Cleaned')
+        """Returns True if garbage collection personnel have marked the bin as Cleaned, Collected, or Completed."""
+        return self.current_status in ('Collected', 'Cleaned', 'Completed')
 
     @property
     def monitoring_state_label(self):
         """Returns 'Outstanding' or 'Addressed' for administrator monitoring."""
-        return 'Outstanding' if self.is_outstanding else 'Addressed'
+        return 'Addressed' if self.is_addressed else 'Outstanding'
+
+    @property
+    def ui_status_label(self):
+        """Returns 'Pending', 'In Progress', or 'Completed' matching the LinisLink dashboard UI."""
+        if self.current_status == 'Pending':
+            return 'Pending'
+        if self.current_status == 'In Progress':
+            return 'In Progress'
+        return 'Completed'
 
     def get_status_badge(self):
         badges = {
             'Pending': 'badge-status-pending',
+            'In Progress': 'badge-status-inprogress',
             'Collected': 'badge-status-completed',
-            'Cleaned': 'badge-status-collected'
+            'Cleaned': 'badge-status-collected',
+            'Completed': 'badge-status-completed'
         }
         return badges.get(self.current_status, 'badge-status-pending')
 
     def get_status_color(self):
         colors = {
-            'Pending': '#f59e0b',    # Amber/Orange - Outstanding (Needs Collection/Cleaning)
-            'Collected': '#10b981',  # Forest Green - Addressed (Collected)
-            'Cleaned': '#0d9488'     # Teal Green   - Addressed (Cleaned)
+            'Pending': '#ef4444',      # Red Pin - Pending
+            'In Progress': '#f59e0b',  # Orange Pin - In Progress
+            'Collected': '#16a34a',    # Green Pin - Completed (Collected)
+            'Cleaned': '#16a34a',      # Green Pin - Completed (Cleaned)
+            'Completed': '#16a34a'     # Green Pin - Completed
         }
-        return colors.get(self.current_status, '#f59e0b')
+        return colors.get(self.current_status, '#ef4444')
 
     def to_geojson_feature(self, public_view=False):
         """Converts report to GeoJSON feature for shared GIS map markers."""
@@ -244,3 +262,45 @@ class Notification(db.Model):
 
     def __repr__(self):
         return f"<Notification User:{self.recipient_user_id} Title:{self.title}>"
+
+
+class CollectionSchedule(db.Model):
+    """
+    Waste Collection Schedule Management (LinisLink PDF Module B):
+    - Organizes collection schedules by barangay zone, street, or designated area in Minglanilla
+    - Classifies schedules by waste type (Biodegradable, Recyclable, Residual Waste, Special Waste)
+    - Tracks schedule status (On Schedule, In Progress, Completed, Delayed)
+    """
+    __tablename__ = 'collection_schedules'
+
+    id = db.Column(db.Integer, primary_key=True)
+    area_name = db.Column(db.String(120), nullable=False)
+    waste_type = db.Column(db.String(60), nullable=False)
+    collection_day = db.Column(db.String(80), nullable=False)
+    collection_time = db.Column(db.String(60), nullable=True, default='06:00 AM - 09:00 AM')
+    assigned_personnel = db.Column(db.String(120), nullable=True, default='Danilo Santos')
+    vehicle_unit = db.Column(db.String(60), nullable=True, default='Truck MGL-01')
+    status = db.Column(db.String(40), nullable=False, default='On Schedule')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<CollectionSchedule {self.area_name} - {self.waste_type}>"
+
+
+class Announcement(db.Model):
+    """
+    Waste Segregation Information, Clean-Up Drives, and Community Announcements (LinisLink PDF Module G & 4.D).
+    """
+    __tablename__ = 'announcements'
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(160), nullable=False)
+    category = db.Column(db.String(60), nullable=False, default='Community Advisory')
+    content = db.Column(db.Text, nullable=False)
+    event_date = db.Column(db.String(80), nullable=True)
+    location = db.Column(db.String(140), nullable=True, default='Barangay Poblacion, Minglanilla')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Announcement {self.title}>"
+

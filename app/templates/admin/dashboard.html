@@ -1,234 +1,194 @@
 {% extends "shared/base.html" %}
-
-{% block title %}Administrator Monitoring Dashboard | Minglanilla Waste Management System{% endblock %}
+{% block title %}Admin Dashboard — LinisLink Minglanilla{% endblock %}
 
 {% block content %}
-<div class="row g-4">
-    <!-- Clean Page Header -->
-    <div class="col-12">
-        <div class="page-header-banner d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div>
-                <div class="eyebrow-badge slate mb-2">
-                    <i class="bi bi-shield-check"></i>
-                    <span>System Administrator Monitoring &bull; Minglanilla Poblacion</span>
-                </div>
-                <h1 class="h3 fw-bold mb-1">Waste Concerns Monitoring Dashboard</h1>
-                <p class="text-secondary small mb-0">
-                    View reported garbage bins as markers on the shared GIS map and monitor which concerns remain <strong>Outstanding</strong> and which have been <strong>Addressed</strong>.
-                </p>
+<!-- Top 4 KPI Cards (Exact Match to LinisLink Mockup) -->
+<div class="row g-3 mb-3">
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green">
+                <i class="bi bi-file-earmark-text-fill"></i>
             </div>
-            <div class="d-flex gap-2">
-                <a href="{{ url_for('admin.centralized_map') }}" class="btn btn-brand d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-pin-map-fill"></i>
-                    <span>Open GIS Monitoring Map</span>
-                </a>
-                <a href="{{ url_for('admin.reports') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-list-check"></i>
-                    <span>Monitor All Concerns</span>
-                </a>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Total Reports</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ total_reports }}</div>
+                    <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>12%</span>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- 6 Modern KPI Cards -->
-    <div class="col-lg-2 col-md-4 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Total Reports</div>
-                <div class="kpi-value">{{ total_reports }}</div>
-                <div class="kpi-subtext">Submitted concerns</div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle orange">
+                <i class="bi bi-clock-fill"></i>
             </div>
-            <div class="kpi-icon-box slate">
-                <i class="bi bi-layers"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-2 col-md-4 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Outstanding</div>
-                <div class="kpi-value text-warning">{{ outstanding_count }}</div>
-                <div class="kpi-subtext">Pending action</div>
-            </div>
-            <div class="kpi-icon-box amber">
-                <i class="bi bi-exclamation-circle"></i>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Pending</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ pending_count if pending_count is defined else outstanding_count }}</div>
+                    <span class="linis-kpi-trend up-orange"><i class="bi bi-arrow-up-short"></i>5%</span>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-lg-2 col-md-4 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Addressed</div>
-                <div class="kpi-value text-success">{{ addressed_count }}</div>
-                <div class="kpi-subtext">Cleaned or collected</div>
-            </div>
-            <div class="kpi-icon-box emerald">
-                <i class="bi bi-check2-all"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-2 col-md-4 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Collected</div>
-                <div class="kpi-value text-success">{{ collected_count }}</div>
-                <div class="kpi-subtext">Marked Collected</div>
-            </div>
-            <div class="kpi-icon-box emerald">
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle blue">
                 <i class="bi bi-truck"></i>
             </div>
-        </div>
-    </div>
-    <div class="col-lg-2 col-md-4 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Cleaned</div>
-                <div class="kpi-value" style="color: var(--teal-600);">{{ cleaned_count }}</div>
-                <div class="kpi-subtext">Marked Cleaned</div>
-            </div>
-            <div class="kpi-icon-box teal">
-                <i class="bi bi-stars"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-2 col-md-4 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Addressed Rate</div>
-                <div class="kpi-value">{{ resolution_rate }}%</div>
-                <div class="kpi-subtext">{{ personnel_users|length }} active personnel</div>
-            </div>
-            <div class="kpi-icon-box blue">
-                <i class="bi bi-pie-chart"></i>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">In Progress</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ in_progress_count if in_progress_count is defined else 0 }}</div>
+                    <span class="linis-kpi-trend up-blue"><i class="bi bi-arrow-up-short"></i>2%</span>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Shared GIS-Based Monitoring Map -->
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green">
+                <i class="bi bi-check-lg"></i>
+            </div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Completed</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ completed_count if completed_count is defined else addressed_count }}</div>
+                    <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>8%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Middle Row: Waste Reports Map + Recent Reports -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="linis-card h-100 d-flex flex-column">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-geo-alt-fill"></i>
+                    <span>Waste Reports Map</span>
+                </h2>
+                <a href="{{ url_for('admin.centralized_map') }}" class="btn-view-pill">
+                    <span>View Full Map</span> <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="px-3 pb-3 flex-grow-1">
+                <div id="adminDashboardMap" class="eco-map-container h-100" style="min-height: 360px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="linis-card h-100">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-file-earmark-text-fill"></i>
+                    <span>Recent Reports</span>
+                </h2>
+                <a href="{{ url_for('admin.reports') }}" class="link-view-all">
+                    <span>View All</span> <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="linis-recent-list">
+                {% set feed_list = recent_reports if recent_reports is defined else (outstanding_reports + addressed_reports) %}
+                {% for r in feed_list[:4] %}
+                <a href="{{ url_for('admin.report_detail', report_id=r.id) }}" class="linis-recent-item">
+                    {% if r.photo_reference %}
+                        <img src="{{ url_for('static', filename='uploads/reports/' ~ r.photo_reference) }}" alt="{{ r.title }}" class="linis-recent-thumb">
+                    {% else %}
+                        <div class="linis-recent-thumb d-flex align-items-center justify-content-center">
+                            {% if r.current_status == 'Pending' %}
+                                <i class="bi bi-trash3-fill text-danger fs-4"></i>
+                            {% elif r.current_status == 'In Progress' %}
+                                <i class="bi bi-truck text-primary fs-4"></i>
+                            {% else %}
+                                <i class="bi bi-check2-circle text-success fs-4"></i>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    <div class="linis-recent-info">
+                        <div class="linis-recent-top">
+                            <div class="linis-recent-title">{{ r.title }}</div>
+                            <span class="badge {{ r.current_status | status_badge_class }}">{{ r.ui_status_label }}</span>
+                        </div>
+                        <div class="linis-recent-meta">
+                            <i class="bi bi-geo-alt-fill text-success"></i>
+                            <span>{{ r.location_description }}</span>
+                        </div>
+                        <div class="linis-recent-meta">
+                            <i class="bi bi-clock"></i>
+                            <span>{{ r.submission_timestamp | format_datetime }} &bull; <span class="font-monospace">{{ r.tracking_code }}</span></span>
+                        </div>
+                    </div>
+                </a>
+                {% else %}
+                <div class="text-center py-4 text-secondary small">No waste reports recorded yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row: Upcoming Collection Schedule -->
+<div class="row g-3">
     <div class="col-12">
-        <div class="eco-card p-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                <div>
-                    <h2 class="h5 fw-bold mb-1">
-                        GIS-Based Waste Monitoring Map
-                    </h2>
-                    <p class="text-secondary small mb-0">
-                        Shared GIS map displaying all resident-reported bins across Minglanilla Poblacion: <strong>Outstanding (Pending)</strong> vs. <strong>Addressed (Cleaned / Collected)</strong>.
-                    </p>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <a href="{{ url_for('admin.centralized_map') }}" class="btn btn-sm btn-outline-secondary">
-                        <i class="bi bi-arrows-fullscreen me-1"></i>Open Full Map with Filters
-                    </a>
-                </div>
+        <div class="linis-card">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-calendar-check-fill"></i>
+                    <span>Upcoming Collection Schedule</span>
+                </h2>
+                <a href="{{ url_for('main.schedules') }}" class="link-view-all">
+                    <span>View Schedule</span> <i class="bi bi-arrow-right"></i>
+                </a>
             </div>
-
-            <div id="adminDashboardMap" class="eco-map-container" style="height: 450px;"></div>
-        </div>
-    </div>
-
-    <!-- Side-by-Side Monitoring Tables: Outstanding Concerns vs. Addressed Concerns -->
-    <div class="col-lg-6">
-        <div class="eco-card p-4 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                <div>
-                    <h3 class="h6 fw-bold mb-0">Outstanding Waste Concerns ({{ outstanding_count }})</h3>
-                    <div class="text-secondary small">Reported bins awaiting collection or cleaning</div>
+            <div class="px-3 pb-3">
+                <div class="table-responsive">
+                    <table class="linis-schedule-table">
+                        <thead>
+                            <tr>
+                                <th>Area</th>
+                                <th>Waste Type</th>
+                                <th>Collection Day</th>
+                                <th>Assigned Personnel</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in schedules %}
+                            <tr>
+                                <td class="fw-bold text-dark">{{ s.area_name }}</td>
+                                <td>{{ s.waste_type }}</td>
+                                <td>{{ s.collection_day }}</td>
+                                <td class="small text-secondary">{{ s.assigned_personnel }} ({{ s.vehicle_unit }})</td>
+                                <td>
+                                    <span class="badge-on-schedule">{{ s.status }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-                <a href="{{ url_for('admin.reports', status='Outstanding') }}" class="btn btn-sm btn-outline-secondary">View All</a>
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead>
-                        <tr>
-                            <th>Code</th>
-                            <th>Reported Concern &amp; Location</th>
-                            <th>Submitted</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for r in outstanding_reports %}
-                        <tr>
-                            <td class="fw-semibold font-monospace text-dark">{{ r.tracking_code }}</td>
-                            <td>
-                                <div class="fw-semibold text-dark">{{ r.title }}</div>
-                                <div class="text-secondary small"><i class="bi bi-geo-alt text-danger me-1"></i>{{ r.location_description }}</div>
-                            </td>
-                            <td class="text-secondary small">{{ r.submission_timestamp|format_datetime }}</td>
-                            <td class="text-end">
-                                <a href="{{ url_for('admin.report_detail', report_id=r.id) }}" class="btn btn-xs btn-outline-secondary">
-                                    View
-                                </a>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="4" class="text-center text-secondary py-5">No outstanding waste concerns remaining.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-6">
-        <div class="eco-card p-4 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                <div>
-                    <h3 class="h6 fw-bold mb-0">Recently Addressed Concerns ({{ addressed_count }})</h3>
-                    <div class="text-secondary small">Bins marked as Cleaned or Collected by personnel</div>
-                </div>
-                <a href="{{ url_for('admin.reports', status='Addressed') }}" class="btn btn-sm btn-outline-secondary">View All</a>
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead>
-                        <tr>
-                            <th>Code</th>
-                            <th>Location</th>
-                            <th>Status &amp; Personnel</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for r in addressed_reports %}
-                        <tr>
-                            <td class="fw-semibold font-monospace text-dark">{{ r.tracking_code }}</td>
-                            <td class="small text-secondary">{{ r.location_description }}</td>
-                            <td>
-                                <span class="badge {{ r.current_status|status_badge_class }}">{{ r.current_status }}</span>
-                                <div class="text-secondary" style="font-size: 0.72rem;">by {{ r.resolved_by.full_name if r.resolved_by else 'Personnel' }}</div>
-                            </td>
-                            <td class="text-end">
-                                <a href="{{ url_for('admin.report_detail', report_id=r.id) }}" class="btn btn-xs btn-outline-secondary">
-                                    View
-                                </a>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="4" class="text-center text-secondary py-5">No addressed reports recorded yet.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
             </div>
         </div>
     </div>
 </div>
 {% endblock %}
 
-{% block extra_js %}
+{% block extra_scripts %}
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        EcoGIS.initReportsMap('adminDashboardMap', {
-            initialStatus: 'all',
-            role: 'admin'
-        });
+document.addEventListener('DOMContentLoaded', function () {
+    EcoGIS.initReportsMap('adminDashboardMap', {
+        initialStatus: 'all',
+        role: 'admin'
     });
+});
 </script>
 {% endblock %}

@@ -1,9 +1,10 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
-from app.models import db, User, WasteReport, ReportStatusHistory
+from app.models import db, User, WasteReport, ReportStatusHistory, CollectionSchedule
 from app.forms import CreatePersonnelForm
 from app.utils.security import admin_required
 from app.utils.geo import POBLACION_LANDMARKS
+from app.routes.main import _get_default_schedules
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -15,18 +16,26 @@ def dashboard():
     """
     Administrator Monitoring Dashboard:
     - Views all resident-submitted reports as markers on the GIS-based map
-    - Monitors which waste concerns remain Outstanding ('Pending') and which have been Addressed ('Collected' / 'Cleaned')
+    - Monitors which waste concerns remain Outstanding ('Pending' / 'In Progress') and which have been Addressed ('Collected' / 'Cleaned')
     """
     total_reports = WasteReport.query.count()
-    outstanding_count = WasteReport.query.filter_by(current_status='Pending').count()
+    pending_count = WasteReport.query.filter_by(current_status='Pending').count()
+    in_progress_count = WasteReport.query.filter_by(current_status='In Progress').count()
+    outstanding_count = pending_count + in_progress_count
     collected_count = WasteReport.query.filter_by(current_status='Collected').count()
     cleaned_count = WasteReport.query.filter_by(current_status='Cleaned').count()
     addressed_count = collected_count + cleaned_count
 
     resolution_rate = round((addressed_count / total_reports) * 100, 1) if total_reports > 0 else 0.0
 
+    recent_reports = WasteReport.query.order_by(
+        WasteReport.submission_timestamp.desc()
+    ).limit(6).all()
+
     # Outstanding concerns requiring collection/cleaning
-    outstanding_reports = WasteReport.query.filter_by(current_status='Pending').order_by(
+    outstanding_reports = WasteReport.query.filter(
+        WasteReport.current_status.in_(['Pending', 'In Progress'])
+    ).order_by(
         WasteReport.submission_timestamp.desc()
     ).limit(8).all()
 
@@ -36,18 +45,24 @@ def dashboard():
     ).order_by(WasteReport.last_updated_timestamp.desc()).limit(8).all()
 
     personnel_users = User.query.filter_by(role='personnel', account_status='active').all()
+    schedules = _get_default_schedules()
 
     return render_template(
         'admin/dashboard.html',
         total_reports=total_reports,
+        pending_count=pending_count,
+        in_progress_count=in_progress_count,
+        completed_count=addressed_count,
         outstanding_count=outstanding_count,
         collected_count=collected_count,
         cleaned_count=cleaned_count,
         addressed_count=addressed_count,
         resolution_rate=resolution_rate,
+        recent_reports=recent_reports,
         outstanding_reports=outstanding_reports,
         addressed_reports=addressed_reports,
         personnel_users=personnel_users,
+        schedules=schedules[:5],
         landmarks=POBLACION_LANDMARKS
     )
 

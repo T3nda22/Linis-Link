@@ -1,185 +1,204 @@
 {% extends "shared/base.html" %}
-
-{% block title %}Waste Management System for Minglanilla, Cebu | GIS Community Reporting{% endblock %}
+{% block title %}LinisLink — Dashboard &amp; GIS Waste Monitoring (Minglanilla, Cebu){% endblock %}
 
 {% block content %}
-<div class="row g-4">
-    <!-- Clean Modern Hero Section -->
-    <div class="col-12">
-        <div class="page-header-banner p-4 p-lg-5">
-            <div class="row align-items-center g-4">
-                <div class="col-lg-7">
-                    <div class="eyebrow-badge mb-3">
-                        <i class="bi bi-geo-alt-fill"></i>
-                        <span>Minglanilla, Cebu &bull; Poblacion Pilot Area</span>
-                    </div>
-                    <h1 class="display-6 fw-bold mb-3" style="line-height: 1.2;">
-                        Community Waste Reporting &amp; GIS Monitoring System
-                    </h1>
-                    <p class="text-secondary mb-4" style="font-size: 1.025rem; max-width: 620px;">
-                        Residents pinpoint full or overflowing garbage bins on an interactive map, garbage collection personnel view markers and mark bins as cleaned or collected, and administrators monitor outstanding and addressed concerns.
-                    </p>
-                    <div class="d-flex flex-wrap gap-2">
-                        {% if current_user.is_authenticated and current_user.is_resident %}
-                            <a href="{{ url_for('resident.new_report') }}" class="btn btn-brand btn-lg d-inline-flex align-items-center gap-2">
-                                <i class="bi bi-geo-alt-fill"></i> <span>Pinpoint Full Bin on Map</span>
-                            </a>
-                        {% else %}
-                            <a href="{{ url_for('auth.demo_login', role='resident') }}" class="btn btn-brand btn-lg d-inline-flex align-items-center gap-2">
-                                <i class="bi bi-geo-alt-fill"></i> <span>Report a Full Bin</span>
-                            </a>
-                        {% endif %}
-                        <a href="#poblacionMapSection" class="btn btn-outline-secondary btn-lg d-inline-flex align-items-center gap-2">
-                            <i class="bi bi-map"></i> <span>Explore GIS Map</span>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Right Live KPI Summary Grid -->
-                <div class="col-lg-5">
-                    <div class="p-4 rounded-4 bg-light border">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="small fw-semibold text-uppercase text-secondary" style="letter-spacing: 0.04em;">Live Operational Overview</span>
-                            <span class="badge bg-white text-secondary border">Minglanilla Poblacion</span>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-4">
-                                <div class="p-3 bg-white rounded-3 border text-center">
-                                    <div class="kpi-value text-warning mb-1">{{ outstanding_reports }}</div>
-                                    <div class="small fw-semibold text-secondary">Outstanding</div>
-                                </div>
-                            </div>
-                            <div class="col-4">
-                                <div class="p-3 bg-white rounded-3 border text-center">
-                                    <div class="kpi-value text-success mb-1">{{ addressed_reports }}</div>
-                                    <div class="small fw-semibold text-secondary">Addressed</div>
-                                </div>
-                            </div>
-                            <div class="col-4">
-                                <div class="p-3 bg-white rounded-3 border text-center">
-                                    <div class="kpi-value text-dark mb-1">{{ total_reports }}</div>
-                                    <div class="small fw-semibold text-secondary">Total Reports</div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center small text-secondary">
-                            <span><i class="bi bi-layers me-1"></i>Software-only citizen GIS reporting</span>
-                            <a href="{{ url_for('main.about') }}" class="text-decoration-none fw-semibold text-success">View Research Scope &rarr;</a>
-                        </div>
-                    </div>
+<div class="row g-3 mb-3">
+    <!-- 1. Total Reports -->
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green">
+                <i class="bi bi-file-earmark-text-fill"></i>
+            </div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Total Reports</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ total_reports }}</div>
+                    <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>12%</span>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Three Stakeholder Portals -->
-    <div class="col-md-4">
-        <div class="action-hero-card">
-            <div>
-                <div class="kpi-icon-box emerald mb-3">
+    <!-- 2. Pending -->
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle orange">
+                <i class="bi bi-clock-fill"></i>
+            </div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Pending</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ pending_count if pending_count is defined else outstanding_reports }}</div>
+                    <span class="linis-kpi-trend up-orange"><i class="bi bi-arrow-up-short"></i>5%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. In Progress -->
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle blue">
+                <i class="bi bi-truck"></i>
+            </div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">In Progress</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ in_progress_count if in_progress_count is defined else 0 }}</div>
+                    <span class="linis-kpi-trend up-blue"><i class="bi bi-arrow-up-short"></i>2%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Completed -->
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green">
+                <i class="bi bi-check-lg"></i>
+            </div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Completed</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ completed_count if completed_count is defined else addressed_reports }}</div>
+                    <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>8%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Middle Row: Waste Reports Map + Recent Reports -->
+<div class="row g-3 mb-3" id="poblacionMapSection">
+    <div class="col-lg-8">
+        <div class="linis-card h-100 d-flex flex-column">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
                     <i class="bi bi-geo-alt-fill"></i>
-                </div>
-                <h2 class="h5 fw-bold mb-2">1. Residents &amp; Community</h2>
-                <p class="text-secondary small mb-4">
-                    Pinpoint on the map the exact location of garbage bins that are full and in need of cleaning or collection, and attach a photo.
-                </p>
-            </div>
-            <div>
-                {% if current_user.is_authenticated and current_user.is_resident %}
-                    <a href="{{ url_for('resident.new_report') }}" class="btn btn-brand w-100 d-flex align-items-center justify-content-center gap-2">
-                        <span>Pinpoint Full Bin</span> <i class="bi bi-arrow-right"></i>
-                    </a>
-                {% else %}
-                    <a href="{{ url_for('auth.demo_login', role='resident') }}" class="btn btn-brand w-100 d-flex align-items-center justify-content-center gap-2">
-                        <span>Open Resident Portal</span> <i class="bi bi-arrow-right"></i>
-                    </a>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="action-hero-card">
-            <div>
-                <div class="kpi-icon-box amber mb-3">
-                    <i class="bi bi-truck"></i>
-                </div>
-                <h2 class="h5 fw-bold mb-2">2. Collection Personnel</h2>
-                <p class="text-secondary small mb-4">
-                    View submitted reports as markers on the shared GIS map and update report status to mark bins as <strong>Cleaned</strong> or <strong>Collected</strong>.
-                </p>
-            </div>
-            <div>
+                    <span>Waste Reports Map</span>
+                </h2>
                 {% if current_user.is_authenticated and current_user.is_personnel %}
-                    <a href="{{ url_for('personnel.route_map') }}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2">
-                        <span>Open Personnel GIS Map</span> <i class="bi bi-arrow-right"></i>
+                    <a href="{{ url_for('personnel.route_map') }}" class="btn-view-pill">
+                        <span>View Full Map</span> <i class="bi bi-arrow-right"></i>
+                    </a>
+                {% elif current_user.is_authenticated and current_user.is_admin %}
+                    <a href="{{ url_for('admin.centralized_map') }}" class="btn-view-pill">
+                        <span>View Full Map</span> <i class="bi bi-arrow-right"></i>
                     </a>
                 {% else %}
-                    <a href="{{ url_for('auth.demo_login', role='personnel') }}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2">
-                        <span>Open Personnel Portal</span> <i class="bi bi-arrow-right"></i>
+                    <a href="{{ url_for('auth.demo_login', role='admin') }}" class="btn-view-pill">
+                        <span>View Full Map</span> <i class="bi bi-arrow-right"></i>
                     </a>
                 {% endif %}
+            </div>
+            <div class="px-3 pb-3 flex-grow-1">
+                <div id="landingPublicMap" class="eco-map-container h-100" style="min-height: 355px;"></div>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="action-hero-card">
-            <div>
-                <div class="kpi-icon-box blue mb-3">
-                    <i class="bi bi-bar-chart-line"></i>
-                </div>
-                <h2 class="h5 fw-bold mb-2">3. System Administrators</h2>
-                <p class="text-secondary small mb-4">
-                    View reported bins on the same GIS-based map and monitor which waste concerns have been <strong>Addressed</strong> and which remain <strong>Outstanding</strong>.
-                </p>
-            </div>
-            <div>
+    <!-- Recent Reports Sidebar Card -->
+    <div class="col-lg-4">
+        <div class="linis-card h-100">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-file-earmark-text-fill"></i>
+                    <span>Recent Reports</span>
+                </h2>
                 {% if current_user.is_authenticated and current_user.is_admin %}
-                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2">
-                        <span>Open Monitoring Dashboard</span> <i class="bi bi-arrow-right"></i>
+                    <a href="{{ url_for('admin.reports') }}" class="link-view-all">View All <i class="bi bi-arrow-right"></i></a>
+                {% elif current_user.is_authenticated and current_user.is_personnel %}
+                    <a href="{{ url_for('personnel.tasks') }}" class="link-view-all">View All <i class="bi bi-arrow-right"></i></a>
+                {% else %}
+                    <a href="{{ url_for('auth.demo_login', role='admin') }}" class="link-view-all">View All <i class="bi bi-arrow-right"></i></a>
+                {% endif %}
+            </div>
+
+            <div class="linis-recent-list">
+                {% for r in reports[:4] %}
+                    {% if current_user.is_authenticated and current_user.is_admin %}
+                        {% set item_link = url_for('admin.report_detail', report_id=r.id) %}
+                    {% elif current_user.is_authenticated and current_user.is_personnel %}
+                        {% set item_link = url_for('personnel.task_detail', report_id=r.id) %}
+                    {% elif current_user.is_authenticated and current_user.is_resident %}
+                        {% set item_link = url_for('resident.track_report', report_id=r.id) %}
+                    {% else %}
+                        {% set item_link = url_for('auth.demo_login', role='personnel') %}
+                    {% endif %}
+                    <a href="{{ item_link }}" class="linis-recent-item">
+                        {% if r.photo_reference %}
+                            <img src="{{ url_for('static', filename='uploads/reports/' ~ r.photo_reference) }}" alt="{{ r.title }}" class="linis-recent-thumb">
+                        {% else %}
+                            <div class="linis-recent-thumb d-flex align-items-center justify-content-center">
+                                {% if r.current_status == 'Pending' %}
+                                    <i class="bi bi-trash3-fill text-danger fs-4"></i>
+                                {% elif r.current_status == 'In Progress' %}
+                                    <i class="bi bi-truck text-primary fs-4"></i>
+                                {% else %}
+                                    <i class="bi bi-check2-circle text-success fs-4"></i>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        <div class="linis-recent-info">
+                            <div class="linis-recent-top">
+                                <div class="linis-recent-title">{{ r.title }}</div>
+                                <span class="badge {{ r.current_status | status_badge_class }}">{{ r.ui_status_label }}</span>
+                            </div>
+                            <div class="linis-recent-meta">
+                                <i class="bi bi-geo-alt-fill text-success"></i>
+                                <span>{{ r.location_description }}</span>
+                            </div>
+                            <div class="linis-recent-meta">
+                                <i class="bi bi-clock"></i>
+                                <span>{{ r.submission_timestamp | format_datetime }} &bull; <span class="font-monospace">{{ r.tracking_code }}</span></span>
+                            </div>
+                        </div>
                     </a>
                 {% else %}
-                    <a href="{{ url_for('auth.demo_login', role='admin') }}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2">
-                        <span>Open Admin Monitoring</span> <i class="bi bi-arrow-right"></i>
-                    </a>
-                {% endif %}
+                    <div class="text-center py-4 text-secondary small">No waste reports recorded yet.</div>
+                {% endfor %}
             </div>
         </div>
     </div>
+</div>
 
-    <!-- Live Interactive GIS Map Section -->
-    <div class="col-12" id="poblacionMapSection">
-        <div class="eco-card p-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                <div>
-                    <h2 class="h5 fw-bold mb-1">
-                        GIS-Based Waste Monitoring Map
-                    </h2>
-                    <div class="text-secondary small">
-                        Viewing reported garbage bins across <strong>Barangay Poblacion (Wards 1–4), Minglanilla, Cebu</strong>.
-                    </div>
-                </div>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="badge badge-status-pending">
-                        ● Outstanding (Pending): {{ outstanding_reports }}
-                    </span>
-                    <span class="badge badge-status-completed">
-                        ✓ Addressed (Cleaned / Collected): {{ addressed_reports }}
-                    </span>
-                </div>
+<!-- Bottom Row: Upcoming Collection Schedule -->
+<div class="row g-3">
+    <div class="col-12">
+        <div class="linis-card">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-calendar-check-fill"></i>
+                    <span>Upcoming Collection Schedule</span>
+                </h2>
+                <a href="{{ url_for('main.schedules') }}" class="link-view-all">
+                    <span>View Schedule</span> <i class="bi bi-arrow-right"></i>
+                </a>
             </div>
-
-            <!-- Leaflet Container -->
-            <div id="landingPublicMap" class="eco-map-container"></div>
-
-            <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top small text-secondary">
-                <div>
-                    <i class="bi bi-geo-alt text-success me-1"></i>
-                    <strong>Piloting Scope:</strong> Barangay Poblacion inside the Municipality of Minglanilla, Cebu.
-                </div>
-                <div>
-                    OpenStreetMap &amp; Leaflet GIS
+            <div class="px-3 pb-3">
+                <div class="table-responsive">
+                    <table class="linis-schedule-table">
+                        <thead>
+                            <tr>
+                                <th>Area</th>
+                                <th>Waste Type</th>
+                                <th>Collection Day</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in schedules %}
+                            <tr>
+                                <td class="fw-bold text-dark">{{ s.area_name }}</td>
+                                <td>{{ s.waste_type }}</td>
+                                <td>{{ s.collection_day }}</td>
+                                <td>
+                                    <span class="badge-on-schedule">{{ s.status }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -187,13 +206,13 @@
 </div>
 {% endblock %}
 
-{% block extra_js %}
+{% block extra_scripts %}
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        EcoGIS.initReportsMap('landingPublicMap', {
-            initialStatus: 'all',
-            role: '{{ current_user.role if current_user.is_authenticated else "public" }}'
-        });
+document.addEventListener('DOMContentLoaded', function () {
+    EcoGIS.initReportsMap('landingPublicMap', {
+        initialStatus: 'all',
+        role: '{{ current_user.role if current_user.is_authenticated else "public" }}'
     });
+});
 </script>
 {% endblock %}
