@@ -1,64 +1,69 @@
 {% extends "shared/base.html" %}
 
-{% block title %}User Accounts - Admin | Minglanilla Waste Management System{% endblock %}
+{% block title %}Residents &amp; Garbage Collectors — Admin | LinisLink Minglanilla{% endblock %}
 
 {% block content %}
 <div class="row g-4">
-    <!-- Left: Add New Collection Personnel Form -->
+    <!-- Left: Add New Garbage Collector Form -->
     <div class="col-lg-4">
-        <div class="eco-card p-4">
+        <div class="linis-card p-4">
             <h2 class="h6 fw-bold mb-2 pb-2 border-bottom">
-                Register Collection Personnel
+                <i class="bi bi-person-plus-fill text-success me-1"></i>Register Garbage Collector
             </h2>
             <p class="text-secondary small mb-3">
-                Create an authorized account for garbage collection personnel operating in Minglanilla Poblacion.
+                Create an authorized account for garbage collection personnel operating in Minglanilla.
             </p>
 
             <form method="POST" action="{{ url_for('admin.users') }}" novalidate>
                 {{ form.hidden_tag() }}
 
                 <div class="mb-3">
-                    <label class="form-label" for="full_name">{{ form.full_name.label.text }}</label>
-                    {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="e.g. Pedro Penduko", id="full_name") }}
+                    <label class="form-label small fw-bold" for="full_name">{{ form.full_name.label.text }}</label>
+                    {{ form.full_name(class="form-control form-control-sm" + (" is-invalid" if form.full_name.errors else ""), placeholder="e.g. Pedro Penduko", id="full_name") }}
                     {% for error in form.full_name.errors %}
                         <div class="invalid-feedback">{{ error }}</div>
                     {% endfor %}
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label" for="email">{{ form.email.label.text }}</label>
-                    {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="collector@ecotrack.ph", id="email") }}
+                    <label class="form-label small fw-bold" for="email">{{ form.email.label.text }}</label>
+                    {{ form.email(class="form-control form-control-sm" + (" is-invalid" if form.email.errors else ""), placeholder="collector@ecotrack.ph", id="email") }}
                     {% for error in form.email.errors %}
                         <div class="invalid-feedback">{{ error }}</div>
                     {% endfor %}
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label" for="username">{{ form.username.label.text }}</label>
-                    {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), placeholder="pedro_collector", id="username") }}
+                    <label class="form-label small fw-bold" for="username">{{ form.username.label.text }}</label>
+                    {{ form.username(class="form-control form-control-sm" + (" is-invalid" if form.username.errors else ""), placeholder="pedro_collector", id="username") }}
                     {% for error in form.username.errors %}
                         <div class="invalid-feedback">{{ error }}</div>
                     {% endfor %}
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label" for="phone_number">{{ form.phone_number.label.text }}</label>
-                    {{ form.phone_number(class="form-control" + (" is-invalid" if form.phone_number.errors else ""), placeholder="0918-000-0000", id="phone_number") }}
+                    <label class="form-label small fw-bold" for="assigned_area">{{ form.assigned_area.label.text }}</label>
+                    {{ form.assigned_area(class="form-select form-select-sm", id="assigned_area") }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold" for="phone_number">{{ form.phone_number.label.text }}</label>
+                    {{ form.phone_number(class="form-control form-control-sm" + (" is-invalid" if form.phone_number.errors else ""), placeholder="09181234567 or +639181234567", id="phone_number") }}
                     {% for error in form.phone_number.errors %}
                         <div class="invalid-feedback">{{ error }}</div>
                     {% endfor %}
                 </div>
 
                 <div class="mb-4">
-                    <label class="form-label" for="password">{{ form.password.label.text }}</label>
-                    {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="••••••••", id="password") }}
+                    <label class="form-label small fw-bold" for="password">{{ form.password.label.text }}</label>
+                    {{ form.password(class="form-control form-control-sm" + (" is-invalid" if form.password.errors else ""), placeholder="••••••••", id="password") }}
                     {% for error in form.password.errors %}
                         <div class="invalid-feedback">{{ error }}</div>
                     {% endfor %}
                 </div>
 
                 <button type="submit" class="btn btn-brand w-100">
-                    Register Personnel Account
+                    <i class="bi bi-check2-circle me-1"></i>Register Garbage Collector
                 </button>
             </form>
         </div>
@@ -66,24 +71,23 @@
 
     <!-- Right: All Users Directory -->
     <div class="col-lg-8">
-        <div class="eco-card p-4">
+        <div class="linis-card p-4">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
                 <div>
-                    <h1 class="h5 fw-bold mb-1">Registered System Accounts</h1>
-                    <div class="text-secondary small">Manage residents, garbage collection personnel, and administrators.</div>
+                    <h1 class="h5 fw-bold mb-1">Registered Residents &amp; Garbage Collectors</h1>
+                    <div class="text-secondary small">Manage residents, verified phone numbers, barangays, and garbage collectors.</div>
                 </div>
-                <span class="badge bg-light text-dark border px-3 py-2">{{ users|length }} Total Accounts</span>
+                <span class="badge-on-schedule">{{ users|length }} Total Accounts</span>
             </div>
 
             <div class="table-responsive">
-                <table class="table table-hover align-middle">
+                <table class="linis-schedule-table">
                     <thead>
                         <tr>
-                            <th>User</th>
+                            <th>User &amp; Barangay</th>
                             <th>Role</th>
-                            <th>Contact</th>
-                            <th>Status</th>
-                            <th>Joined</th>
+                            <th>Mobile &amp; OTP Status</th>
+                            <th>Account</th>
                             <th class="text-end">Action</th>
                         </tr>
                     </thead>
@@ -91,15 +95,23 @@
                         {% for u in users %}
                         <tr>
                             <td>
-                                <div class="fw-semibold text-dark">{{ u.full_name }}</div>
+                                <div class="fw-bold text-dark">{{ u.full_name }}</div>
                                 <div class="small text-secondary">@{{ u.username }} &bull; {{ u.email }}</div>
+                                <div class="small text-success fw-semibold"><i class="bi bi-geo-alt-fill me-1"></i>Barangay {{ u.barangay }}</div>
                             </td>
                             <td>
                                 <span class="badge bg-light text-dark border">
-                                    {{ u.role|capitalize }}
+                                    {{ 'Garbage Collector' if u.role == 'personnel' else u.role|capitalize }}
                                 </span>
                             </td>
-                            <td class="small text-secondary">{{ u.phone_number or 'N/A' }}</td>
+                            <td>
+                                <div class="small font-monospace text-dark">{{ u.phone_number or 'N/A' }}</div>
+                                {% if u.is_phone_verified %}
+                                    <span class="badge-on-schedule" style="font-size: 0.68rem;"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+                                {% else %}
+                                    <span class="badge badge-status-pending" style="font-size: 0.68rem;">Unverified</span>
+                                {% endif %}
+                            </td>
                             <td>
                                 {% if u.account_status == 'active' %}
                                     <span class="badge badge-status-completed">Active</span>
@@ -107,19 +119,14 @@
                                     <span class="badge badge-status-rejected">Suspended</span>
                                 {% endif %}
                             </td>
-                            <td class="small text-secondary">{{ u.created_at|format_date }}</td>
                             <td class="text-end">
                                 {% if u.id != current_user.id %}
                                     <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}" class="d-inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         {% if u.account_status == 'active' %}
-                                            <button type="submit" class="btn btn-xs btn-outline-secondary" onclick="return confirm('Suspend this user account?');">
-                                                Suspend
-                                            </button>
+                                            <button type="submit" class="btn btn-xs btn-outline-secondary">Suspend</button>
                                         {% else %}
-                                            <button type="submit" class="btn btn-xs btn-brand">
-                                                Activate
-                                            </button>
+                                            <button type="submit" class="btn btn-xs btn-brand">Activate</button>
                                         {% endif %}
                                     </form>
                                 {% else %}

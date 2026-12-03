@@ -5,6 +5,7 @@ from app.models import db, WasteReport, User
 from app.forms import PersonnelMarkReportForm
 from app.utils.security import personnel_required, save_uploaded_photo, record_status_change, notify_user
 from app.utils.geo import POBLACION_LANDMARKS
+from app.utils.sms import sendReportNotification
 from app.routes.main import _get_default_schedules
 
 personnel_bp = Blueprint('personnel', __name__, url_prefix='/personnel')
@@ -168,9 +169,10 @@ def task_detail(report_id):
             )
 
         db.session.commit()
+        sendReportNotification(report, new_status=new_status)
         flash(
             f'Report {report.tracking_code} has been marked as {new_status}! '
-            'The GIS map and administrator monitoring dashboard have been updated.',
+            'The GIS map, administrator monitoring dashboard, and resident SMS notification have been updated.',
             'success'
         )
         return redirect(url_for('personnel.task_detail', report_id=report.id))
@@ -227,6 +229,7 @@ def quick_mark_report(report_id):
         )
 
     db.session.commit()
+    sendReportNotification(report, new_status=new_status)
     flash(f'Report {report.tracking_code} marked as {new_status}!', 'success')
 
     next_url = request.form.get('next') or request.referrer

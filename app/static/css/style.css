@@ -735,6 +735,7 @@ h1, h2, h3, h4, h5, h6 {
 .eco-map-container {
     width: 100%;
     height: 365px;
+    min-height: 365px;
     border-radius: 14px;
     border: 1px solid var(--slate-200);
     z-index: 1;

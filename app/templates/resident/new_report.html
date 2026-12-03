@@ -10,11 +10,11 @@
             <div>
                 <div class="eyebrow-badge mb-2">
                     <i class="bi bi-geo-alt-fill"></i>
-                    <span>Resident Map Reporting &bull; Minglanilla Poblacion</span>
+                    <span>Resident Map Reporting &bull; Barangay Poblacion Ward 1</span>
                 </div>
                 <h1 class="h4 fw-bold mb-1">Pinpoint Full Garbage Bin on GIS Map</h1>
                 <p class="text-secondary small mb-0">
-                    Simply click on the map to pinpoint a full garbage bin. Adding a photo is optional.
+                    Click anywhere inside the green boundary of Barangay Poblacion Ward 1, Minglanilla to pinpoint a full garbage bin.
                 </p>
             </div>
             <div>
@@ -31,7 +31,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
                 <div>
                     <h2 class="h6 fw-bold mb-0">1. Pinpoint Bin Location on Map <span class="badge badge-status-completed ms-1">Required</span></h2>
-                    <div class="text-secondary small">Click anywhere inside the green boundary of Minglanilla Poblacion to place the pin</div>
+                    <div class="text-secondary small">Click anywhere inside the green boundary of Barangay Poblacion Ward 1 to place the pin</div>
                 </div>
                 <div>
                     <button type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" id="btnLocateMe">
@@ -51,7 +51,7 @@
             </div>
 
             <!-- Leaflet Map Canvas -->
-            <div id="pickerMap" class="eco-map-container flex-grow-1" style="min-height: 460px;"></div>
+            <div id="pickerMap" class="eco-map-container" style="height: 460px; min-height: 460px;"></div>
 
             <!-- Coordinate Preview -->
             <div id="coordinatePreview" class="coordinate-preview-box mt-3 text-center">
@@ -68,10 +68,30 @@
         <div class="eco-card p-4 h-100 d-flex flex-column justify-content-between">
             <form method="POST" action="{{ url_for('resident.new_report') }}" enctype="multipart/form-data" id="reportForm" class="d-flex flex-column h-100 justify-content-between" novalidate>
                 <div>
-                    {{ form.hidden_tag() }}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     {{ form.latitude(id="reportLat") }}
                     {{ form.longitude(id="reportLng") }}
                     <input type="hidden" name="location_description" id="location_description" value="">
+
+                    {% if form.errors %}
+                    <div class="alert alert-danger small py-2 px-3 mb-3">
+                        {% for field_name, field_errors in form.errors.items() %}
+                            {% for err in field_errors %}
+                                <div><i class="bi bi-exclamation-circle-fill me-1"></i>{{ err }}</div>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" for="waste_category">Waste Concern Type</label>
+                        {{ form.waste_category(class="form-select form-select-sm", id="waste_category") }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" for="description">Optional Remarks</label>
+                        {{ form.description(class="form-control form-control-sm", id="description", rows="2", placeholder="e.g., Overflowing bin near corner store...") }}
+                    </div>
 
                     <div class="mb-4">
                         <div class="d-flex justify-content-between align-items-center mb-2">

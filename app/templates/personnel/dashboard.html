@@ -1,169 +1,151 @@
 {% extends "shared/base.html" %}
-
-{% block title %}Collection Personnel Dashboard | Minglanilla Waste Management System{% endblock %}
+{% block title %}Garbage Collector Dashboard — LinisLink Minglanilla{% endblock %}
 
 {% block content %}
-<div class="row g-4">
-    <!-- Clean Page Header -->
-    <div class="col-12">
-        <div class="page-header-banner d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div>
-                <div class="eyebrow-badge amber mb-2">
-                    <i class="bi bi-truck"></i>
-                    <span>Garbage Collection Personnel &bull; Minglanilla Poblacion</span>
+<!-- Collector Assignment Header Banner -->
+<div class="linis-card p-4 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="eyebrow-badge mb-1">
+                <i class="bi bi-truck"></i>
+                <span>Garbage Collector Portal &bull; Assigned Zone: {{ current_user.assigned_area or current_user.barangay }}</span>
+            </div>
+            <h2 class="h4 fw-bold mb-1">{{ current_user.full_name }}</h2>
+            <p class="small text-secondary mb-0">
+                Access your assigned barangay collection schedules, start turn-by-turn routes to pinpointed bins, and update collection statuses.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('personnel.route_map') }}" class="btn btn-brand d-inline-flex align-items-center gap-2">
+                <i class="bi bi-pin-map-fill"></i>
+                <span>Open Full GIS Route Map</span>
+            </a>
+            <a href="{{ url_for('personnel.tasks') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+                <i class="bi bi-list-check"></i>
+                <span>Collection Tasks &amp; History</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 4 Collector KPI Cards -->
+<div class="row g-3 mb-3">
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle orange"><i class="bi bi-exclamation-circle-fill"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Pending Bins</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ pending_count if pending_count is defined else outstanding_count }}</div>
+                    <span class="linis-kpi-trend up-orange">Needs Pickup</span>
                 </div>
-                <h1 class="h3 fw-bold mb-1">{{ current_user.full_name }}</h1>
-                <p class="text-secondary small mb-0">
-                    View resident-reported bins as markers on the shared GIS map and mark reported bins as <strong>Cleaned</strong> or <strong>Collected</strong>.
-                </p>
-            </div>
-            <div class="d-flex gap-2">
-                <a href="{{ url_for('personnel.route_map') }}" class="btn btn-brand d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-pin-map-fill"></i>
-                    <span>Open Shared GIS Map</span>
-                </a>
-                <a href="{{ url_for('personnel.tasks') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-list-check"></i>
-                    <span>All Reported Bins</span>
-                </a>
             </div>
         </div>
     </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle blue"><i class="bi bi-truck"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">In Progress</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ in_progress_count if in_progress_count is defined else 0 }}</div>
+                    <span class="linis-kpi-trend up-blue">En Route</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green"><i class="bi bi-check2-circle"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Marked Collected</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ collected_count }}</div>
+                    <span class="linis-kpi-trend up-green">Emptied</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green"><i class="bi bi-stars"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Marked Cleaned</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ cleaned_count }}</div>
+                    <span class="linis-kpi-trend up-green">Sanitized</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-    <!-- 4 Modern KPI Cards -->
-    <div class="col-md-3 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Outstanding Bins</div>
-                <div class="kpi-value text-warning">{{ outstanding_count }}</div>
-                <div class="kpi-subtext">Needs cleaning or collection</div>
-            </div>
-            <div class="kpi-icon-box amber">
-                <i class="bi bi-exclamation-circle"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Marked Collected</div>
-                <div class="kpi-value text-success">{{ collected_count }}</div>
-                <div class="kpi-subtext">Bins emptied / collected</div>
-            </div>
-            <div class="kpi-icon-box emerald">
-                <i class="bi bi-check2-circle"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Marked Cleaned</div>
-                <div class="kpi-value" style="color: var(--teal-600);">{{ cleaned_count }}</div>
-                <div class="kpi-subtext">Bins &amp; areas cleaned</div>
-            </div>
-            <div class="kpi-icon-box teal">
-                <i class="bi bi-stars"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Total Reports</div>
-                <div class="kpi-value">{{ total_reports }}</div>
-                <div class="kpi-subtext">All Poblacion reports</div>
-            </div>
-            <div class="kpi-icon-box slate">
-                <i class="bi bi-layers"></i>
-            </div>
-        </div>
-    </div>
-
-    <!-- Shared GIS Map on Personnel Dashboard -->
+<!-- Middle Row: GIS Route Map + Pending & In Progress Tasks -->
+<div class="row g-3 mb-3">
     <div class="col-lg-6">
-        <div class="eco-card p-4 h-100">
+        <div class="linis-card p-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                 <div>
-                    <h2 class="h6 fw-bold mb-0">Shared GIS-Based Waste Map</h2>
-                    <div class="text-secondary small">Click any marker to inspect photo and mark as Cleaned or Collected.</div>
+                    <h3 class="h6 fw-bold mb-0"><i class="bi bi-geo-alt-fill text-success me-1"></i>Assigned Collection Locations Map</h3>
+                    <div class="small text-secondary">Click any pinpointed bin marker on the map to inspect details or update status.</div>
                 </div>
-                <a href="{{ url_for('personnel.route_map') }}" class="btn btn-sm btn-outline-secondary">
-                    Full Map
-                </a>
+                <a href="{{ url_for('personnel.route_map') }}" class="btn-view-pill">Full Map <i class="bi bi-arrow-right"></i></a>
             </div>
-
-            <div id="collectorDashboardMap" class="eco-map-container" style="height: 410px;"></div>
+            <div id="collectorDashboardMap" class="eco-map-container" style="height: 390px;"></div>
         </div>
     </div>
 
-    <!-- Outstanding Reported Bins Ready for Collection / Cleaning -->
     <div class="col-lg-6">
-        <div class="eco-card p-4 h-100">
+        <div class="linis-card p-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                 <div>
-                    <h2 class="h6 fw-bold mb-0">Outstanding Reported Bins ({{ outstanding_count }})</h2>
-                    <div class="text-secondary small">Mark reported bins as Cleaned or Collected once attended to.</div>
+                    <h3 class="h6 fw-bold mb-0">Pending &amp; In-Progress Tasks ({{ outstanding_count }})</h3>
+                    <div class="small text-secondary">Update collection status after collecting or cleaning garbage</div>
                 </div>
-                <a href="{{ url_for('personnel.tasks', status='Outstanding') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+                <a href="{{ url_for('personnel.tasks') }}" class="link-view-all">All Tasks <i class="bi bi-arrow-right"></i></a>
             </div>
 
             <div class="table-responsive">
-                <table class="table table-hover align-middle">
+                <table class="linis-schedule-table">
                     <thead>
                         <tr>
                             <th>Code</th>
-                            <th>Reported Bin &amp; Location</th>
-                            <th>Mark Status</th>
+                            <th>Location &amp; Status</th>
+                            <th class="text-end">Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for r in outstanding_reports[:8] %}
+                        {% for r in outstanding_reports[:6] %}
                         <tr>
                             <td>
-                                <a href="{{ url_for('personnel.task_detail', report_id=r.id) }}" class="fw-semibold font-monospace text-dark text-decoration-none">
+                                <a href="{{ url_for('personnel.task_detail', report_id=r.id) }}" class="fw-bold font-monospace text-dark text-decoration-none">
                                     {{ r.tracking_code }}
                                 </a>
-                                <div class="text-secondary" style="font-size: 0.72rem;">{{ r.submission_timestamp|format_datetime }}</div>
+                                <div class="small text-secondary">{{ r.title }}</div>
                             </td>
                             <td>
-                                <div class="fw-semibold text-dark">{{ r.title }}</div>
-                                <div class="small text-secondary"><i class="bi bi-geo-alt text-danger me-1"></i>{{ r.location_description }}</div>
+                                <div class="small text-dark"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ r.location_description }}</div>
+                                <span class="badge {{ r.current_status | status_badge_class }} mt-1">{{ r.current_status }}</span>
                             </td>
-                            <td>
+                            <td class="text-end">
                                 <div class="d-flex flex-wrap gap-1 justify-content-end">
-                                    <button type="button" class="btn btn-xs btn-primary" onclick="EcoGIS.startBinRoute('collectorDashboardMap', {{ r.id }}, {{ r.latitude }}, {{ r.longitude }}, '{{ r.tracking_code }}', '{{ r.location_description|replace("'", "\\'") }}', '{{ r.current_status }}')">
-                                        <i class="bi bi-cursor-fill me-1"></i>Start
-                                    </button>
                                     <form method="POST" action="{{ url_for('personnel.quick_mark_report', report_id=r.id) }}" class="d-inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="status" value="Collected">
-                                        <button type="submit" class="btn btn-xs btn-brand">
-                                            Collected
-                                        </button>
+                                        <button type="submit" class="btn btn-xs btn-brand">Collected</button>
                                     </form>
                                     <form method="POST" action="{{ url_for('personnel.quick_mark_report', report_id=r.id) }}" class="d-inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="status" value="Cleaned">
-                                        <button type="submit" class="btn btn-xs btn-outline-secondary">
-                                            Cleaned
-                                        </button>
+                                        <button type="submit" class="btn btn-xs btn-outline-secondary">Cleaned</button>
                                     </form>
-                                    <a href="{{ url_for('personnel.task_detail', report_id=r.id) }}" class="btn btn-xs btn-outline-secondary">
-                                        Open
-                                    </a>
+                                    <a href="{{ url_for('personnel.task_detail', report_id=r.id) }}" class="btn btn-xs btn-outline-secondary">Details</a>
                                 </div>
                             </td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="3" class="text-center py-5">
-                                <div class="kpi-icon-box emerald mx-auto mb-2">
-                                    <i class="bi bi-check2-all"></i>
-                                </div>
-                                <div class="fw-semibold text-dark">All reported bins addressed</div>
-                                <div class="small text-secondary">No outstanding bins currently awaiting collection or cleaning.</div>
-                            </td>
+                            <td colspan="3" class="text-center py-4 text-secondary">All reported bins have been collected and cleaned!</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -172,15 +154,74 @@
         </div>
     </div>
 </div>
+
+<!-- Bottom Row: Assigned Barangay Collection Schedules -->
+<div class="row g-3">
+    <div class="col-12">
+        <div class="linis-card">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-calendar-check-fill"></i>
+                    <span>Assigned Barangay Collection Schedules</span>
+                </h2>
+                <a href="{{ url_for('main.schedules') }}" class="link-view-all">
+                    <span>View All Schedules</span> <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="px-3 pb-3">
+                <div class="table-responsive">
+                    <table class="linis-schedule-table">
+                        <thead>
+                            <tr>
+                                <th>Barangay &amp; Collection Area</th>
+                                <th>Waste Type</th>
+                                <th>Collection Day &amp; Time</th>
+                                <th>Assigned Collector</th>
+                                <th>Update Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in schedules %}
+                            {% set is_mine = (s.assigned_personnel == current_user.full_name) %}
+                            <tr {% if is_mine %}style="background-color: #f0fdf4;"{% endif %}>
+                                <td class="fw-bold text-dark">
+                                    Barangay {{ s.barangay }} — {{ s.area_name }}
+                                    {% if is_mine %}<span class="badge bg-primary ms-1">Assigned to You</span>{% endif %}
+                                </td>
+                                <td>{{ s.waste_type }}</td>
+                                <td>
+                                    {{ s.collection_day }} &bull; {{ s.collection_time }}
+                                    {% if s.is_weekly %}<span class="badge bg-success-subtle text-success border ms-1">Weekly</span>{% endif %}
+                                </td>
+                                <td class="small">{{ s.assigned_personnel }} ({{ s.vehicle_unit }})</td>
+                                <td>
+                                    <form action="{{ url_for('main.update_schedule_status', schedule_id=s.id) }}" method="POST" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="status" class="form-select form-select-sm" style="width: 135px;" onchange="this.form.submit()">
+                                            <option value="On Schedule" {% if s.status == 'On Schedule' %}selected{% endif %}>On Schedule</option>
+                                            <option value="In Progress" {% if s.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                            <option value="Completed" {% if s.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                        </select>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
-{% block extra_js %}
+{% block extra_scripts %}
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        EcoGIS.initReportsMap('collectorDashboardMap', {
-            initialStatus: 'all',
-            role: 'personnel'
-        });
+document.addEventListener('DOMContentLoaded', function () {
+    EcoGIS.initReportsMap('collectorDashboardMap', {
+        initialStatus: 'all',
+        role: 'personnel'
     });
+});
 </script>
 {% endblock %}

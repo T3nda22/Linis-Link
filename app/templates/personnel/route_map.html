@@ -48,9 +48,6 @@
                                 <div class="text-secondary small mb-1"><i class="bi bi-geo-alt text-danger me-1"></i>{{ r.location_description }}</div>
                                 <div class="text-secondary mb-2" style="font-size: 0.72rem;">Submitted: {{ r.submission_timestamp|format_datetime }}</div>
                                 <div class="d-flex flex-wrap gap-1 pt-2 border-top">
-                                    <button type="button" class="btn btn-xs btn-primary" onclick="EcoGIS.startBinRoute('collectorFullRouteMap', {{ r.id }}, {{ r.latitude }}, {{ r.longitude }}, '{{ r.tracking_code }}', '{{ r.location_description|replace("'", "\\'") }}', '{{ r.current_status }}')">
-                                        <i class="bi bi-cursor-fill me-1"></i>Start
-                                    </button>
                                     <form method="POST" action="{{ url_for('personnel.quick_mark_report', report_id=r.id) }}" class="d-inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="status" value="Collected">

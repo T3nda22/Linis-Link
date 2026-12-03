@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}LinisLink — Waste Management System (Minglanilla, Cebu){% endblock %}</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom LinisLink Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body.auth-standalone-body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 20%, #114b27 0%, #072312 55%, #031209 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+        .auth-standalone-card {
+            width: 100%;
+            max-width: 480px;
+            background: #ffffff;
+            border-radius: 1.35rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            overflow: hidden;
+            border: 1px solid rgba(74, 222, 128, 0.25);
+        }
+        .auth-logo-banner {
+            background: #000000;
+            padding: 1.65rem 1.5rem 1.25rem;
+            text-align: center;
+            border-bottom: 2px solid #16a34a;
+        }
+        .auth-official-logo {
+            max-width: 195px;
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+        .auth-card-body {
+            padding: 1.85rem 2rem 2rem;
+        }
+        @media (max-width: 575.98px) {
+            .auth-card-body {
+                padding: 1.4rem 1.25rem 1.5rem;
+            }
+            .auth-official-logo {
+                max-width: 165px;
+            }
+        }
+    </style>
+</head>
+<body class="auth-standalone-body">
+
+    <div class="auth-standalone-card">
+        <!-- Official Provided Logo Banner -->
+        <div class="auth-logo-banner">
+            <img src="{{ url_for('static', filename='images/linislink_logo.jpg') }}" alt="LinisLink — Smarter, Cleaner, Greener" class="auth-official-logo">
+        </div>
+
+        <div class="auth-card-body">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-3">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show border shadow-xs d-flex align-items-start gap-2 py-2 px-3 rounded-3" role="alert">
+                                {% if category == 'success' %}
+                                    <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="bi bi-exclamation-triangle-fill text-danger mt-1"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="bi bi-exclamation-circle-fill text-warning mt-1"></i>
+                                {% else %}
+                                    <i class="bi bi-info-circle-fill text-primary mt-1"></i>
+                                {% endif %}
+                                <div class="flex-grow-1 small fw-medium">{{ message }}</div>
+                                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block auth_content %}{% endblock %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

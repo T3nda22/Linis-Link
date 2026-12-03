@@ -1,0 +1,103 @@
+{% extends "auth/auth_base.html" %}
+
+{% block title %}Verify Phone Number (Semaphore SMS OTP) — LinisLink Minglanilla{% endblock %}
+
+{% block auth_content %}
+<div class="text-center mb-4">
+    <div class="linis-kpi-circle green mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.35rem;">
+        <i class="bi bi-chat-square-dots-fill"></i>
+    </div>
+    <h1 class="h4 fw-bold mb-1">Verify Mobile Number</h1>
+    <p class="text-secondary small mb-0">
+        Enter the 6-digit OTP verification code sent via Semaphore SMS to
+        <strong class="text-dark font-monospace">{{ current_user.phone_number }}</strong>
+    </p>
+    <div class="mt-2 d-flex justify-content-center gap-2 flex-wrap">
+        <span class="badge bg-light text-dark border">
+            <i class="bi bi-geo-alt-fill text-success me-1"></i>Barangay {{ current_user.barangay }}
+        </span>
+        <span class="badge bg-light text-secondary border">
+            <i class="bi bi-clock-history me-1"></i>Expires in 5 mins
+        </span>
+        {% if attempts_remaining is defined %}
+        <span class="badge bg-light text-secondary border">
+            <i class="bi bi-shield-lock me-1"></i>{{ attempts_remaining }} attempt(s) left
+        </span>
+        {% endif %}
+    </div>
+</div>
+
+{% if not gateway_configured %}
+<div class="p-3 rounded-3 mb-3 border" style="background: #fffbeb; border-color: #fde68a !important;">
+    <div class="small fw-bold text-dark mb-1">
+        <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Semaphore API Key Pending in <code>.env</code>
+    </div>
+    <div class="small text-secondary mb-0">
+        Live carrier SMS requires your actual <code>SMS_API_KEY</code> in <code>.env</code>.
+        {% if dev_test_otp_allowed %}
+        In local development mode only, you may verify using testing code <code class="fw-bold text-success">444792</code>.
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<form method="POST" action="{{ url_for('auth.verify_otp') }}" novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="mb-4">
+        <label class="form-label small fw-bold text-center d-block" for="otp_code">6-Digit OTP Verification Code</label>
+        {{ form.otp_code(class="form-control form-control-lg text-center font-monospace fw-bold" + (" is-invalid" if form.otp_code.errors else ""), placeholder="000000", maxlength="6", id="otp_code", autocomplete="one-time-code", inputmode="numeric", style="letter-spacing: 0.45em; font-size: 1.35rem;") }}
+        {% for error in form.otp_code.errors %}
+            <div class="invalid-feedback text-center">{{ error }}</div>
+        {% endfor %}
+    </div>
+
+    <button type="submit" class="btn btn-brand w-100 py-2 fw-bold">
+        <i class="bi bi-check2-circle me-1"></i>Verify Phone Number
+    </button>
+</form>
+
+<div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top small">
+    <form method="POST" action="{{ url_for('auth.resend_otp') }}" id="resendOtpForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit"
+                id="resendOtpBtn"
+                class="btn btn-link btn-sm text-success fw-bold text-decoration-none p-0"
+                data-cooldown="{{ cooldown_remaining|default(0) }}"
+                {% if cooldown_remaining|default(0) > 0 %}disabled{% endif %}>
+            <i class="bi bi-arrow-clockwise me-1"></i>
+            <span id="resendOtpLabel">
+                {% if cooldown_remaining|default(0) > 0 %}
+                    Resend OTP in {{ cooldown_remaining }}s
+                {% else %}
+                    Resend OTP Code
+                {% endif %}
+            </span>
+        </button>
+    </form>
+    <a href="{{ url_for('main.settings') }}" class="text-secondary text-decoration-none">
+        Change Phone Number
+    </a>
+</div>
+
+<script>
+(function() {
+    var btn = document.getElementById('resendOtpBtn');
+    var label = document.getElementById('resendOtpLabel');
+    if (!btn || !label) return;
+    var remaining = parseInt(btn.getAttribute('data-cooldown') || '0', 10);
+    if (remaining > 0) {
+        var timer = setInterval(function() {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(timer);
+                btn.disabled = false;
+                label.textContent = 'Resend OTP Code';
+            } else {
+                label.textContent = 'Resend OTP in ' + remaining + 's';
+            }
+        }, 1000);
+    }
+})();
+</script>
+{% endblock %}

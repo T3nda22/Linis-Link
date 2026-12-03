@@ -8,14 +8,14 @@ api_bp = Blueprint('api', __name__, url_prefix='/api')
 
 @api_bp.route('/boundary')
 def service_boundary():
-    """Returns the GeoJSON boundary for the Minglanilla Poblacion pilot area."""
+    """Returns the GeoJSON boundary for Barangay Poblacion Ward 1, Minglanilla."""
     return jsonify(get_poblacion_geojson())
 
 
 @api_bp.route('/validate-coords', methods=['GET', 'POST'])
 def validate_coords():
     """
-    Validates coordinates against the Minglanilla Poblacion service boundary in real-time.
+    Validates coordinates against the Barangay Poblacion Ward 1 service boundary in real-time.
     Supports both query parameters (?lat=...&lng=...) and JSON body.
     """
     if request.method == 'POST' and request.is_json:
@@ -32,7 +32,7 @@ def validate_coords():
         'valid': is_valid,
         'inside_poblacion': is_valid,
         'location_label': get_nearest_landmark_label(lat, lng) if is_valid else None,
-        'message': error_msg if not is_valid else 'Coordinates are within the Minglanilla Poblacion pilot area.'
+        'message': error_msg if not is_valid else 'Coordinates are within Barangay Poblacion Ward 1, Minglanilla.'
     })
 
 

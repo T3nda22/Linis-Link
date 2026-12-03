@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import secrets
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
@@ -24,7 +24,16 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(64), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(256), nullable=False)
     role = db.Column(db.String(20), nullable=False, default='resident')  # resident, personnel, admin
-    phone_number = db.Column(db.String(20), nullable=True)
+    phone_number = db.Column(db.String(20), unique=True, nullable=True, index=True)
+    barangay = db.Column(db.String(80), nullable=False, default='Poblacion Ward 1', index=True)
+    is_phone_verified = db.Column(db.Boolean, nullable=False, default=False)
+    otp_code = db.Column(db.String(10), nullable=True)
+    otp_hash = db.Column(db.String(256), nullable=True)
+    otp_expires_at = db.Column(db.DateTime, nullable=True)
+    otp_last_sent_at = db.Column(db.DateTime, nullable=True)
+    otp_failed_attempts = db.Column(db.Integer, nullable=False, default=0)
+    assigned_area = db.Column(db.String(120), nullable=True)
+    is_guest = db.Column(db.Boolean, nullable=False, default=False)
     account_status = db.Column(db.String(20), nullable=False, default='active')  # active, suspended
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -57,6 +66,45 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+    def set_otp(self, code: str, expiry_minutes: int = 5):
+        """
+        Store a newly generated 6-digit OTP securely as a cryptographic hash,
+        invalidate any previous OTP, reset failed attempts, and set a 5-minute expiration.
+        """
+        now = datetime.utcnow()
+        self.otp_code = None  # Never persist plaintext OTP in database
+        self.otp_hash = generate_password_hash(str(code))
+        self.otp_expires_at = now + timedelta(minutes=expiry_minutes)
+        self.otp_last_sent_at = now
+        self.otp_failed_attempts = 0
+
+    def check_otp(self, candidate_code: str) -> bool:
+        """
+        Constant-time check against the stored OTP hash (or legacy otp_code if present).
+        """
+        if not candidate_code:
+            return False
+        if self.otp_hash:
+            return check_password_hash(self.otp_hash, str(candidate_code))
+        if self.otp_code:
+            return secrets.compare_digest(str(self.otp_code), str(candidate_code))
+        return False
+
+    def clear_otp(self):
+        """Invalidate OTP state after verification or max failed attempts."""
+        self.otp_code = None
+        self.otp_hash = None
+        self.otp_expires_at = None
+        self.otp_failed_attempts = 0
+
+    def seconds_until_otp_resend(self, cooldown_seconds: int = 60) -> int:
+        """Return remaining cooldown seconds before a new OTP can be requested."""
+        if not self.otp_last_sent_at:
+            return 0
+        elapsed = (datetime.utcnow() - self.otp_last_sent_at).total_seconds()
+        remaining = int(cooldown_seconds - elapsed)
+        return max(0, remaining)
 
     @property
     def is_admin(self):
@@ -274,17 +322,53 @@ class CollectionSchedule(db.Model):
     __tablename__ = 'collection_schedules'
 
     id = db.Column(db.Integer, primary_key=True)
+    barangay = db.Column(db.String(80), nullable=False, default='Poblacion Ward 1', index=True)
     area_name = db.Column(db.String(120), nullable=False)
     waste_type = db.Column(db.String(60), nullable=False)
     collection_day = db.Column(db.String(80), nullable=False)
-    collection_time = db.Column(db.String(60), nullable=True, default='06:00 AM - 09:00 AM')
+    collection_time = db.Column(db.String(60), nullable=True, default='07:00 AM')
+    is_weekly = db.Column(db.Boolean, nullable=False, default=True)
+    recurrence_days = db.Column(db.String(120), nullable=True)
     assigned_personnel = db.Column(db.String(120), nullable=True, default='Danilo Santos')
     vehicle_unit = db.Column(db.String(60), nullable=True, default='Truck MGL-01')
     status = db.Column(db.String(40), nullable=False, default='On Schedule')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):
-        return f"<CollectionSchedule {self.area_name} - {self.waste_type}>"
+        return f"<CollectionSchedule {self.barangay} ({self.area_name}) - {self.waste_type}>"
+
+
+class SmsNotificationLog(db.Model):
+    """
+    Audit log of all Semaphore SMS transactions:
+    - OTP verifications ('otp')
+    - Place-based Waste Collection Reminders ('schedule_reminder')
+    - Waste Collection Schedule Changes ('schedule_update')
+    - Waste Collection Report Status Updates ('report_update')
+    - Barangay / Admin SMS Announcements ('announcement')
+    Prevents duplicate SMS notifications and tracks API acceptance vs. delivery errors.
+    """
+    __tablename__ = 'sms_notification_logs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
+    schedule_id = db.Column(db.Integer, db.ForeignKey('collection_schedules.id'), nullable=True, index=True)
+    report_id = db.Column(db.Integer, db.ForeignKey('waste_reports.id'), nullable=True, index=True)
+    target_barangay = db.Column(db.String(80), nullable=True, index=True)
+    phone_number = db.Column(db.String(20), nullable=False)
+    message_type = db.Column(db.String(30), nullable=False, default='schedule_reminder')
+    message_body = db.Column(db.Text, nullable=False)
+    delivery_status = db.Column(db.String(40), nullable=False, default='api_key_missing')
+    semaphore_message_id = db.Column(db.String(64), nullable=True)
+    provider_response = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    user = db.relationship('User', foreign_keys=[user_id])
+    schedule = db.relationship('CollectionSchedule', foreign_keys=[schedule_id])
+    report = db.relationship('WasteReport', foreign_keys=[report_id])
+
+    def __repr__(self):
+        return f"<SmsNotificationLog User:{self.user_id} Type:{self.message_type} Status:{self.delivery_status}>"
 
 
 class Announcement(db.Model):
@@ -298,7 +382,7 @@ class Announcement(db.Model):
     category = db.Column(db.String(60), nullable=False, default='Community Advisory')
     content = db.Column(db.Text, nullable=False)
     event_date = db.Column(db.String(80), nullable=True)
-    location = db.Column(db.String(140), nullable=True, default='Barangay Poblacion, Minglanilla')
+    location = db.Column(db.String(140), nullable=True, default='Barangay Poblacion Ward 1, Minglanilla')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):

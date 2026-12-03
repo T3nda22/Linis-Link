@@ -3,9 +3,8 @@
 
 {% block content %}
 <div class="row g-4">
-    <!-- Left Column: RA 9003 Segregation Guide + Community Announcements -->
-    <div class="col-lg-8">
-        <!-- RA 9003 Waste Segregation Information & Education (PDF Module G) -->
+    <div class="{% if current_user.is_authenticated and current_user.is_admin %}col-lg-8{% else %}col-12{% endif %}">
+        <!-- RA 9003 Waste Segregation Information & Education -->
         <div class="linis-card p-4 mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
                 <div>
@@ -20,9 +19,7 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <div class="p-3 rounded-3 border h-100" style="background: #f0fdf4; border-color: #bbf7d0 !important;">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <span class="badge bg-success">1. Biodegradable (Compostable)</span>
-                        </div>
+                        <span class="badge bg-success mb-2">1. Biodegradable (Compostable)</span>
                         <p class="small text-secondary mb-2">
                             Food scraps, kitchen waste, fruit/vegetable peelings, yard trimmings, dry leaves, and garden waste.
                         </p>
@@ -34,9 +31,7 @@
 
                 <div class="col-md-6">
                     <div class="p-3 rounded-3 border h-100" style="background: #eff6ff; border-color: #bfdbfe !important;">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <span class="badge bg-primary">2. Recyclable Materials (MRF)</span>
-                        </div>
+                        <span class="badge bg-primary mb-2">2. Recyclable Materials (MRF)</span>
                         <p class="small text-secondary mb-2">
                             Clean PET plastic bottles, aluminum cans, tin cans, cardboard, newspapers, white paper, and intact glass bottles.
                         </p>
@@ -48,9 +43,7 @@
 
                 <div class="col-md-6">
                     <div class="p-3 rounded-3 border h-100" style="background: #fffbeb; border-color: #fde68a !important;">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <span class="badge bg-warning text-dark">3. Residual Waste</span>
-                        </div>
+                        <span class="badge bg-warning text-dark mb-2">3. Residual Waste</span>
                         <p class="small text-secondary mb-2">
                             Non-compostable and non-recyclable materials such as candy wrappers, sachets, soiled styrofoam, and worn fabrics.
                         </p>
@@ -62,9 +55,7 @@
 
                 <div class="col-md-6">
                     <div class="p-3 rounded-3 border h-100" style="background: #fef2f2; border-color: #fecaca !important;">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <span class="badge bg-danger">4. Special / Household Hazardous</span>
-                        </div>
+                        <span class="badge bg-danger mb-2">4. Special / Household Hazardous</span>
                         <p class="small text-secondary mb-2">
                             Broken fluorescent bulbs, batteries, paint cans, expired electronics (e-waste), and bulky household items.
                         </p>
@@ -103,7 +94,7 @@
         </div>
     </div>
 
-    <!-- Right Column: Publish Announcement Form + Link to Research Scope -->
+    {% if current_user.is_authenticated and current_user.is_admin %}
     <div class="col-lg-4">
         <div class="linis-card p-4 mb-4">
             <h3 class="h6 fw-bold mb-2 pb-2 border-bottom">
@@ -133,27 +124,30 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-bold">Location</label>
-                    <input type="text" name="location" class="form-control form-control-sm" value="Barangay Poblacion, Minglanilla, Cebu">
+                    <input type="text" name="location" class="form-control form-control-sm" value="Barangay Poblacion Ward 1, Minglanilla, Cebu">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Target Barangay for SMS</label>
+                    <select name="target_barangay" class="form-select form-select-sm">
+                        <option value="Poblacion Ward 1">Barangay Poblacion Ward 1</option>
+                    </select>
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-bold">Details</label>
                     <textarea name="content" rows="3" class="form-control form-control-sm" placeholder="Enter announcement details..." required></textarea>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="send_sms_announcement" value="1" id="sendSmsAnnCheck" checked>
+                    <label class="form-check-label small text-secondary" for="sendSmsAnnCheck">
+                        Also send via Semaphore SMS to verified residents in the selected target place
+                    </label>
                 </div>
                 <button type="submit" class="btn btn-brand w-100">
                     <i class="bi bi-send-fill me-1"></i>Publish Announcement
                 </button>
             </form>
         </div>
-
-        <div class="linis-card p-4">
-            <h3 class="h6 fw-bold mb-2">LinisLink Project Guide &amp; Scope</h3>
-            <p class="small text-secondary mb-3">
-                View the complete RRL synthesis, system actors, operational workflow, and scope &amp; limitations for Minglanilla, Cebu.
-            </p>
-            <a href="{{ url_for('main.about') }}" class="btn btn-outline-secondary btn-sm w-100">
-                <i class="bi bi-journal-text me-1"></i>View Research &amp; Scope Document
-            </a>
-        </div>
     </div>
+    {% endif %}
 </div>
 {% endblock %}

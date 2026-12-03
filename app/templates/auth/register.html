@@ -1,82 +1,96 @@
-{% extends "shared/base.html" %}
+{% extends "auth/auth_base.html" %}
 
-{% block title %}Resident Registration | Minglanilla Waste Management System{% endblock %}
+{% block title %}Create Resident Account — LinisLink Minglanilla{% endblock %}
 
-{% block content %}
-<div class="row justify-content-center py-3">
-    <div class="col-md-7 col-lg-6 col-xl-5">
-        <div class="eco-card p-4 p-md-5">
-            <div class="text-center mb-4">
-                <div class="brand-icon mx-auto mb-3" style="width: 44px; height: 44px; font-size: 1.25rem;">
-                    <i class="bi bi-person-plus"></i>
-                </div>
-                <h1 class="h4 fw-bold mb-1">Create Resident Account</h1>
-                <p class="text-secondary small mb-0">Barangay Poblacion, Minglanilla, Cebu</p>
-            </div>
+{% block auth_content %}
+<div class="text-center mb-4">
+    <h1 class="h4 fw-bold mb-1">Create Resident Account</h1>
+    <p class="text-secondary small mb-0">Register your Barangay &amp; Philippine mobile number for SMS collection alerts</p>
+</div>
 
-            <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
-                {{ form.hidden_tag() }}
+<form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+    {{ form.hidden_tag() }}
 
-                <div class="mb-3">
-                    <label class="form-label" for="full_name">{{ form.full_name.label.text }}</label>
-                    {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="e.g. Juan Dela Cruz", id="full_name") }}
-                    {% for error in form.full_name.errors %}
-                        <div class="invalid-feedback">{{ error }}</div>
-                    {% endfor %}
-                </div>
+    <div class="mb-3">
+        <label class="form-label small fw-bold" for="full_name">Full Name</label>
+        {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="e.g. Juan Dela Cruz", id="full_name") }}
+        {% for error in form.full_name.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+    </div>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label" for="email">{{ form.email.label.text }}</label>
-                        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="juan@example.com", id="email") }}
-                        {% for error in form.email.errors %}
-                            <div class="invalid-feedback">{{ error }}</div>
-                        {% endfor %}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label" for="username">{{ form.username.label.text }}</label>
-                        {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), placeholder="juandc", id="username") }}
-                        {% for error in form.username.errors %}
-                            <div class="invalid-feedback">{{ error }}</div>
-                        {% endfor %}
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label" for="phone_number">{{ form.phone_number.label.text }}</label>
-                    {{ form.phone_number(class="form-control" + (" is-invalid" if form.phone_number.errors else ""), placeholder="0917-123-4567", id="phone_number") }}
-                    {% for error in form.phone_number.errors %}
-                        <div class="invalid-feedback">{{ error }}</div>
-                    {% endfor %}
-                </div>
-
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <label class="form-label" for="password">{{ form.password.label.text }}</label>
-                        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Min. 6 characters", id="password") }}
-                        {% for error in form.password.errors %}
-                            <div class="invalid-feedback">{{ error }}</div>
-                        {% endfor %}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label" for="confirm_password">{{ form.confirm_password.label.text }}</label>
-                        {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Repeat password", id="confirm_password") }}
-                        {% for error in form.confirm_password.errors %}
-                            <div class="invalid-feedback">{{ error }}</div>
-                        {% endfor %}
-                    </div>
-                </div>
-
-                <button type="submit" class="btn btn-brand w-100 py-2">
-                    Create Account
-                </button>
-            </form>
-
-            <div class="text-center mt-4 pt-3 border-top small text-secondary">
-                Already have an account?
-                <a href="{{ url_for('auth.login') }}" class="fw-semibold text-success text-decoration-none">Sign in</a>
-            </div>
+    <div class="row g-2 mb-3">
+        <div class="col-md-6">
+            <label class="form-label small fw-bold" for="email">Email Address</label>
+            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="juan@example.com", id="email") }}
+            {% for error in form.email.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
         </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-bold" for="username">Username</label>
+            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), placeholder="juandc", id="username") }}
+            {% for error in form.username.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label small fw-bold" for="barangay">Barangay Coverage</label>
+        {{ form.barangay(class="form-select" + (" is-invalid" if form.barangay.errors else ""), id="barangay") }}
+        <div class="form-text" style="font-size: 0.74rem;">
+            This barangay-based system exclusively serves <strong>Barangay Poblacion Ward 1, Minglanilla, Cebu</strong>.
+        </div>
+        {% for error in form.barangay.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label small fw-bold" for="phone_number">
+            Philippine Mobile Number <span class="text-danger">*</span>
+        </label>
+        <div class="input-group">
+            <span class="input-group-text bg-light"><i class="bi bi-phone text-success"></i></span>
+            {{ form.phone_number(class="form-control" + (" is-invalid" if form.phone_number.errors else ""), placeholder="09171234567 or +639171234567", id="phone_number") }}
+            {% for error in form.phone_number.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+        </div>
+        <div class="form-text" style="font-size: 0.74rem;">
+            Accepted formats: <code>09XXXXXXXXX</code> or <code>+639XXXXXXXXX</code>. An SMS OTP code will be sent to verify your number.
+        </div>
+    </div>
+
+    <div class="row g-2 mb-4">
+        <div class="col-md-6">
+            <label class="form-label small fw-bold" for="password">Password</label>
+            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Min. 6 characters", id="password") }}
+            {% for error in form.password.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-bold" for="confirm_password">Confirm Password</label>
+            {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Repeat password", id="confirm_password") }}
+            {% for error in form.confirm_password.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-brand w-100 py-2 fw-bold">
+        <i class="bi bi-shield-check me-1"></i>Create Account &amp; Verify via OTP
+    </button>
+</form>
+
+<div class="text-center mt-4 pt-3 border-top small text-secondary">
+    Already have an account?
+    <a href="{{ url_for('auth.login') }}" class="fw-bold text-success text-decoration-none ms-1">Sign In Here</a>
+    <div class="mt-2">
+        Just want to report a full bin quickly?
+        <a href="{{ url_for('auth.guest_login') }}" class="fw-bold text-success text-decoration-none ms-1">Continue as Guest</a>
     </div>
 </div>
 {% endblock %}

@@ -36,7 +36,7 @@ def personnel_required(f):
 
 
 def resident_required(f):
-    """Restricts view to registered residents only."""
+    """Restricts view to registered residents with a verified Philippine mobile number."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not current_user.is_authenticated:
@@ -45,6 +45,9 @@ def resident_required(f):
         if not current_user.is_resident:
             flash('Access denied. Resident account required.', 'danger')
             return redirect(url_for('main.index'))
+        if not current_user.is_phone_verified and not getattr(current_user, 'is_guest', False):
+            flash('Please verify your registered Philippine mobile number via SMS OTP to access Resident features.', 'warning')
+            return redirect(url_for('auth.verify_otp'))
         return f(*args, **kwargs)
     return decorated_function
 

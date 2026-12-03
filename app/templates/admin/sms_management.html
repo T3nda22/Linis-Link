@@ -1,0 +1,351 @@
+{% extends "shared/base.html" %}
+{% block title %}Mocean SMS Management Console — LinisLink Minglanilla{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">
+            <i class="bi bi-chat-dots-fill text-success me-2"></i>Mocean SMS Gateway Management
+        </h1>
+        <p class="text-secondary small mb-0">
+            Place-based waste collection reminders, schedule update alerts, barangay announcements, and Mocean API delivery audit logs.
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin.sms_management', verify_connection='1') }}" class="btn btn-outline-success btn-sm fw-bold">
+            <i class="bi bi-plug-fill me-1"></i>Verify Live Mocean Connection
+        </a>
+        <a href="{{ url_for('main.schedules') }}" class="btn btn-brand btn-sm fw-bold">
+            <i class="bi bi-calendar-event me-1"></i>Manage Schedules
+        </a>
+    </div>
+</div>
+
+<!-- Mocean Connection Status Banner -->
+<div class="linis-card mb-3 p-3" style="border-left: 4px solid {{ '#16a34a' if connection_info.connected else ('#0284c7' if gateway_configured else '#f59e0b') }};">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <div class="fw-bold text-dark">
+                <i class="bi bi-hdd-network-fill me-1 text-success"></i>
+                Official Provider: <span class="badge bg-dark">{{ (connection_info.provider or 'MOCEAN') | upper }} SMS API</span>
+                <span class="ms-2 small text-secondary">Sender ID: <code class="fw-bold">{{ connection_info.sender_name or 'LINISLINK' }}</code></span>
+            </div>
+            <div class="small text-secondary mt-1">
+                {{ connection_info.message }}
+            </div>
+        </div>
+        <div class="text-end">
+            {% if connection_info.connected %}
+                <span class="badge bg-success px-3 py-2">
+                    <i class="bi bi-check-circle-fill me-1"></i>Connected ({{ connection_info.credit_balance }} Credits)
+                </span>
+            {% elif gateway_configured %}
+                <span class="badge bg-info text-dark px-3 py-2">
+                    <i class="bi bi-key-fill me-1"></i>API Token Configured ({{ connection_info.status }})
+                </span>
+            {% else %}
+                <span class="badge bg-warning text-dark px-3 py-2">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Awaiting MOCEAN_API_TOKEN in .env
+                </span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- SMS KPI Summary Cards -->
+<div class="row g-3 mb-3">
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green">
+                <i class="bi bi-envelope-paper-fill"></i>
+            </div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Total SMS Requests</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ total_sms }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle blue">
+                <i class="bi bi-cloud-check-fill"></i>
+            </div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">API Accepted / Queued</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ accepted_sms }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green">
+                <i class="bi bi-check2-all"></i>
+            </div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Confirmed Delivered</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ confirmed_sent_sms }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle orange">
+                <i class="bi bi-exclamation-octagon-fill"></i>
+            </div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Failed / No API Key</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ failed_sms }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row: Send Place-Based SMS Announcement + Trigger Schedule Notifications -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <div class="linis-card h-100">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-megaphone-fill"></i>
+                    <span>Send Barangay / Place SMS Announcement</span>
+                </h2>
+            </div>
+            <div class="px-3 pb-3">
+                <form method="POST" action="{{ url_for('admin.sms_management') }}" id="adminSmsBroadcastForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="send_announcement">
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Target Barangay Recipient Group</label>
+                        <select name="target_barangay" id="targetBarangaySelect" class="form-select">
+                            <option value="Poblacion Ward 1" data-count="{{ barangay_recipient_counts.get('Poblacion Ward 1', 0) }}">
+                                Barangay Poblacion Ward 1 ({{ barangay_recipient_counts.get('Poblacion Ward 1', 0) }} verified numbers)
+                            </option>
+                        </select>
+                        <div class="form-text small">
+                            Only verified mobile numbers registered in Barangay Poblacion Ward 1 will receive this SMS.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Announcement Subject / Heading</label>
+                        <input type="text" name="title" class="form-control" placeholder="e.g., Poblacion Ward 1 Special Collection" required maxlength="100">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">SMS Message Content</label>
+                        <textarea name="content" class="form-control" rows="3" placeholder="Enter the advisory message to be sent via Semaphore SMS..." required maxlength="240"></textarea>
+                    </div>
+
+                    <div class="p-2 rounded-3 bg-light border mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="confirm_recipient_group" value="1" id="confirmRecipientGroup" required>
+                            <label class="form-check-label small fw-semibold text-dark" for="confirmRecipientGroup" id="confirmRecipientLabel">
+                                Confirm Recipient Group: Send this SMS to verified residents in the selected place.
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-brand w-100 fw-bold">
+                        <i class="bi bi-send-check-fill me-1"></i>Dispatch Semaphore SMS Announcement
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="linis-card h-100">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-calendar2-check-fill"></i>
+                    <span>Place-Based Collection Schedule SMS Triggers</span>
+                </h2>
+            </div>
+            <div class="px-3 pb-3">
+                <p class="small text-secondary mb-2">
+                    Collection reminders and updates are strictly isolated by place: e.g., triggering a <strong>Poblacion Ward 1</strong> schedule only sends SMS to verified phone numbers registered under <strong>Poblacion Ward 1</strong>.
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Designated Place</th>
+                                <th>Collection Day &amp; Time</th>
+                                <th>Waste Type</th>
+                                <th>Verified Recipients</th>
+                                <th class="text-end">Trigger SMS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in schedules %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ s.barangay }}</div>
+                                    <div class="text-secondary" style="font-size: 0.75rem;">{{ s.area_name }}</div>
+                                </td>
+                                <td>
+                                    <div>{{ s.collection_day }}</div>
+                                    <div class="text-secondary">{{ s.collection_time or '07:00 AM' }}</div>
+                                </td>
+                                <td><span class="badge bg-light text-dark border">{{ s.waste_type }}</span></td>
+                                <td>
+                                    <span class="badge bg-success-subtle text-success border">
+                                        {{ barangay_recipient_counts.get(s.barangay, 0) }} verified in {{ s.barangay }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <form method="POST" action="{{ url_for('admin.sms_management') }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="action" value="trigger_schedule_reminder">
+                                            <input type="hidden" name="schedule_id" value="{{ s.id }}">
+                                            <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2" title="Send Collection Reminder SMS to {{ s.barangay }}">
+                                                <i class="bi bi-bell-fill"></i> Reminder
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.sms_management') }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="action" value="trigger_schedule_update">
+                                            <input type="hidden" name="schedule_id" value="{{ s.id }}">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2" title="Send Schedule Update SMS to {{ s.barangay }}">
+                                                <i class="bi bi-arrow-repeat"></i> Update Alert
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SMS Sending History & Failed SMS Audit Log -->
+<div class="linis-card">
+    <div class="linis-card-header flex-wrap gap-2">
+        <h2 class="linis-card-title">
+            <i class="bi bi-journal-code"></i>
+            <span>Semaphore SMS Sending History &amp; Delivery Status</span>
+        </h2>
+        <form method="GET" action="{{ url_for('admin.sms_management') }}" class="d-flex gap-2 flex-wrap">
+            <select name="place" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="all" {% if selected_place == 'all' %}selected{% endif %}>All Records</option>
+                <option value="Poblacion Ward 1" {% if selected_place == 'Poblacion Ward 1' %}selected{% endif %}>Poblacion Ward 1</option>
+            </select>
+            <select name="type" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="all" {% if selected_type == 'all' %}selected{% endif %}>All Message Types</option>
+                <option value="otp" {% if selected_type == 'otp' %}selected{% endif %}>OTP Verification</option>
+                <option value="schedule_reminder" {% if selected_type == 'schedule_reminder' %}selected{% endif %}>Schedule Reminder</option>
+                <option value="schedule_update" {% if selected_type == 'schedule_update' %}selected{% endif %}>Schedule Update</option>
+                <option value="report_update" {% if selected_type == 'report_update' %}selected{% endif %}>Report Status Update</option>
+                <option value="announcement" {% if selected_type == 'announcement' %}selected{% endif %}>Barangay Announcement</option>
+            </select>
+            <select name="status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Statuses</option>
+                <option value="accepted" {% if selected_status == 'accepted' %}selected{% endif %}>API Accepted / Delivered</option>
+                <option value="failed" {% if selected_status == 'failed' %}selected{% endif %}>Failed / No API Key</option>
+            </select>
+        </form>
+    </div>
+    <div class="px-3 pb-3">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle small mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Recipient</th>
+                        <th>Mobile Number</th>
+                        <th>Designated Place</th>
+                        <th>Type</th>
+                        <th>Message Preview (Redacted)</th>
+                        <th>Gateway Status</th>
+                        <th>Provider Response</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in sms_logs %}
+                    <tr>
+                        <td class="text-nowrap text-secondary">{{ log.created_at | format_datetime }}</td>
+                        <td class="fw-semibold">
+                            {% if log.user %}
+                                {{ log.user.full_name }}
+                                <span class="badge bg-light text-secondary border">{{ log.user.role }}</span>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td class="font-monospace">{{ log.phone_number }}</td>
+                        <td>
+                            <span class="badge bg-light text-dark border">
+                                {{ log.target_barangay or (log.user.barangay if log.user else '—') }}
+                            </span>
+                        </td>
+                        <td><code>{{ log.message_type }}</code></td>
+                        <td style="max-width: 280px;" class="text-truncate" title="{{ log.message_body }}">
+                            {{ log.message_body }}
+                        </td>
+                        <td>
+                            {% if log.delivery_status == 'sent' %}
+                                <span class="badge bg-success">Confirmed Sent</span>
+                            {% elif log.delivery_status == 'api_accepted' %}
+                                <span class="badge bg-info text-dark">API Accepted (Queued)</span>
+                            {% elif log.delivery_status in ('api_key_missing', 'gateway_not_configured') %}
+                                <span class="badge bg-warning text-dark">API Key Pending</span>
+                            {% else %}
+                                <span class="badge bg-danger">{{ log.delivery_status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-secondary" style="max-width: 220px;">
+                            <span class="d-inline-block text-truncate" style="max-width: 210px;" title="{{ log.provider_response }}">
+                                {{ log.provider_response }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-secondary">
+                            No SMS records match the selected filters.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var sel = document.getElementById('targetBarangaySelect');
+    var lbl = document.getElementById('confirmRecipientLabel');
+    function updateLabel() {
+        if (!sel || !lbl) return;
+        var opt = sel.options[sel.selectedIndex];
+        var place = sel.value;
+        var count = opt ? (opt.getAttribute('data-count') || '0') : '0';
+        lbl.textContent = 'Confirm Recipient Group: Send this Semaphore SMS to ' + count + ' verified resident(s) registered in ' + place + '.';
+    }
+    if (sel) {
+        sel.addEventListener('change', updateLabel);
+        updateLabel();
+    }
+});
+</script>
+{% endblock %}

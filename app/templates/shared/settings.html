@@ -1,81 +1,125 @@
 {% extends "shared/base.html" %}
-{% block title %}Settings &amp; System Actors — LinisLink Minglanilla{% endblock %}
+{% block title %}Account Settings &amp; Phone Verification — LinisLink Minglanilla{% endblock %}
 
 {% block content %}
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="linis-card p-4 mb-4">
-            <h2 class="h5 fw-bold mb-2 pb-2 border-bottom">
-                <i class="bi bi-sliders2 text-success me-2"></i>Quick Actor Role Switcher
+            <h2 class="h5 fw-bold mb-3 pb-2 border-bottom">
+                <i class="bi bi-person-badge-fill text-success me-2"></i>Account Profile &amp; Mobile Verification
             </h2>
+
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="linis-avatar-circle" style="width: 52px; height: 52px; font-size: 1.25rem;">
+                    {{ current_user.full_name[0] }}
+                </div>
+                <div>
+                    <div class="fw-bold text-dark fs-5">{{ current_user.full_name }}</div>
+                    <div class="small text-secondary">
+                        @{{ current_user.username }} &bull;
+                        <span class="badge-on-schedule">{{ 'Garbage Collector' if current_user.is_personnel else current_user.role|capitalize }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 rounded-3 bg-light border small mb-3">
+                <div class="mb-2"><strong>Email Address:</strong> {{ current_user.email }}</div>
+                <div class="mb-2"><strong>Registered Barangay:</strong> Barangay {{ current_user.barangay }}</div>
+                <div class="mb-2 d-flex justify-content-between align-items-center">
+                    <span><strong>Mobile Number:</strong> <span class="font-monospace">{{ current_user.phone_number or 'Not set (Guest Mode)' }}</span></span>
+                    {% if current_user.is_guest and not current_user.phone_number %}
+                        <span class="badge bg-light text-dark border"><i class="bi bi-person-badge me-1"></i>Guest Session</span>
+                    {% elif current_user.is_phone_verified %}
+                        <span class="badge-on-schedule"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+                    {% else %}
+                        <span class="badge badge-status-pending"><i class="bi bi-exclamation-circle me-1"></i>Unverified</span>
+                    {% endif %}
+                </div>
+                {% if not current_user.is_phone_verified and current_user.phone_number %}
+                <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center">
+                    <span class="text-danger fw-semibold">Verify via OTP to receive SMS reminders</span>
+                    <a href="{{ url_for('auth.verify_otp') }}" class="btn btn-xs btn-brand">Enter OTP Code</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <h3 class="h6 fw-bold mb-2 pt-2 border-top">Update Mobile Number &amp; Barangay</h3>
             <p class="small text-secondary mb-3">
-                Switch between the primary system actors defined in the LinisLink System Analysis &amp; Design guide:
+                Accepted formats: <code>09XXXXXXXXX</code> or <code>+639XXXXXXXXX</code>. Updating your number requires SMS OTP verification.
             </p>
-            <div class="d-grid gap-2">
-                <a href="{{ url_for('auth.demo_login', role='admin') }}" class="btn btn-outline-success text-start d-flex justify-content-between align-items-center p-3">
-                    <div>
-                        <div class="fw-bold"><i class="bi bi-shield-check me-2"></i>1. Barangay Admin / Waste Officer</div>
-                        <div class="small text-secondary">Manages schedules, zones, announcements, requests &amp; monitoring</div>
-                    </div>
-                    <i class="bi bi-chevron-right"></i>
-                </a>
-                <a href="{{ url_for('auth.demo_login', role='personnel') }}" class="btn btn-outline-primary text-start d-flex justify-content-between align-items-center p-3">
-                    <div>
-                        <div class="fw-bold"><i class="bi bi-truck me-2"></i>2. Waste Collector / Collection Personnel</div>
-                        <div class="small text-secondary">Starts route to pinpointed bins &amp; marks bins In Progress / Collected / Cleaned</div>
-                    </div>
-                    <i class="bi bi-chevron-right"></i>
-                </a>
-                <a href="{{ url_for('auth.demo_login', role='resident') }}" class="btn btn-outline-dark text-start d-flex justify-content-between align-items-center p-3">
-                    <div>
-                        <div class="fw-bold"><i class="bi bi-geo-alt-fill text-danger me-2"></i>3. Resident / Household</div>
-                        <div class="small text-secondary">1-click pinpoints full bins on the GIS map (photo optional) &amp; views schedules</div>
-                    </div>
-                    <i class="bi bi-chevron-right"></i>
+            <form method="POST" action="{{ url_for('main.settings') }}" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    <label class="form-label small fw-bold" for="phone_number">Philippine Mobile Number</label>
+                    {{ form.phone_number(class="form-control form-control-sm" + (" is-invalid" if form.phone_number.errors else ""), placeholder="09171234567 or +639171234567", id="phone_number") }}
+                    {% for error in form.phone_number.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold" for="barangay">Registered Barangay in Minglanilla</label>
+                    {{ form.barangay(class="form-select form-select-sm", id="barangay") }}
+                </div>
+                <button type="submit" class="btn btn-brand btn-sm w-100 py-2">
+                    <i class="bi bi-shield-check me-1"></i>Save &amp; Verify Mobile Number
+                </button>
+            </form>
+
+            <div class="mt-3 pt-3 border-top">
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger w-100">
+                    <i class="bi bi-box-arrow-right me-1"></i>Sign Out of Account
                 </a>
             </div>
-        </div>
-
-        <div class="linis-card p-4">
-            <h3 class="h6 fw-bold mb-2 pb-2 border-bottom">Active Session Details</h3>
-            {% if current_user.is_authenticated %}
-                <div class="small mb-2"><strong>Logged In As:</strong> {{ current_user.full_name }}</div>
-                <div class="small mb-2"><strong>Role:</strong> <span class="badge-on-schedule">{{ current_user.role|upper }}</span></div>
-                <div class="small mb-3"><strong>Email:</strong> {{ current_user.email }}</div>
-                <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger">
-                    <i class="bi bi-box-arrow-right me-1"></i>Sign Out
-                </a>
-            {% else %}
-                <p class="small text-secondary mb-3">Viewing in public overview mode. Select any actor role above or sign in.</p>
-                <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-brand">Sign In</a>
-            {% endif %}
         </div>
     </div>
 
     <div class="col-lg-7">
-        <div class="linis-card p-4">
+        <div class="linis-card p-4 mb-4">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                 <div>
-                    <h2 class="h5 fw-bold mb-0">
-                        <i class="bi bi-people-fill text-success me-2"></i>Registered Personnel &amp; Community Accounts
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="bi bi-chat-square-text-fill text-success me-2"></i>Your SMS OTP &amp; Collection Reminder History
                     </h2>
-                    <div class="small text-secondary">Minglanilla Poblacion Waste Management Directory</div>
+                    <div class="small text-secondary">Recent SMS verification codes and waste collection schedule reminders</div>
                 </div>
-                {% if current_user.is_authenticated and current_user.is_admin %}
-                <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-brand">
-                    <i class="bi bi-person-plus me-1"></i>Manage / Add Personnel
-                </a>
+                {% if gateway_configured %}
+                    <span class="badge-on-schedule">SMS Gateway Connected</span>
+                {% else %}
+                    <span class="badge badge-status-pending">Gateway Not Configured (.env)</span>
                 {% endif %}
             </div>
 
+            <div class="vstack gap-2">
+                {% for log in sms_logs %}
+                <div class="p-3 rounded-3 bg-light border small">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold text-dark text-uppercase" style="font-size: 0.72rem;">
+                            {{ 'SMS OTP Verification' if log.message_type == 'otp' else 'Collection Schedule Reminder' }}
+                            &bull; <span class="font-monospace">{{ log.phone_number }}</span>
+                        </span>
+                        <span class="text-secondary" style="font-size: 0.72rem;">{{ log.created_at | format_datetime }}</span>
+                    </div>
+                    <div class="font-monospace text-dark p-2 bg-white rounded border">{{ log.message_body }}</div>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-secondary small">No SMS records logged for your account yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if current_user.is_admin and users %}
+        <div class="linis-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-people-fill text-success me-2"></i>Registered Accounts Summary</h2>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-xs btn-brand">Manage Users</a>
+            </div>
             <div class="table-responsive">
                 <table class="linis-schedule-table">
                     <thead>
                         <tr>
-                            <th>Full Name</th>
-                            <th>System Actor Role</th>
-                            <th>Contact</th>
-                            <th>Status</th>
+                            <th>Name &amp; Barangay</th>
+                            <th>Role</th>
+                            <th>Mobile &amp; OTP Status</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -83,14 +127,16 @@
                         <tr>
                             <td>
                                 <div class="fw-bold text-dark">{{ u.full_name }}</div>
-                                <div class="small text-secondary">@{{ u.username }} &bull; {{ u.email }}</div>
+                                <div class="small text-secondary">Barangay {{ u.barangay }}</div>
                             </td>
+                            <td><span class="badge bg-light text-dark border">{{ u.role|capitalize }}</span></td>
                             <td>
-                                <span class="badge bg-light text-dark border">{{ u.role|capitalize }}</span>
-                            </td>
-                            <td class="small text-secondary">{{ u.phone_number or 'N/A' }}</td>
-                            <td>
-                                <span class="badge-on-schedule">{{ u.account_status|capitalize }}</span>
+                                <span class="font-monospace small">{{ u.phone_number or 'N/A' }}</span>
+                                {% if u.is_phone_verified %}
+                                    <span class="badge-on-schedule ms-1">Verified</span>
+                                {% else %}
+                                    <span class="badge badge-status-pending ms-1">Unverified</span>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}
@@ -98,6 +144,7 @@
                 </table>
             </div>
         </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

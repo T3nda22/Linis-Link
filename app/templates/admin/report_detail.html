@@ -98,14 +98,14 @@
             </h2>
 
             {% if report.is_outstanding %}
-                <div class="p-3 rounded-3 badge-status-pending">
+                <div class="p-3 rounded-3 badge-status-pending mb-3">
                     <div class="fw-bold mb-1"><i class="bi bi-exclamation-circle me-1"></i>Concern Remains OUTSTANDING</div>
                     <p class="small mb-0">
-                        This reported garbage bin is currently visible as an <strong>Outstanding (Pending)</strong> marker on the shared GIS map. Once garbage collection personnel clean or collect the bin and update its status, this record will automatically transition to <strong>Addressed</strong>.
+                        This reported garbage bin is currently visible as an <strong>Outstanding ({{ report.current_status }})</strong> marker on the shared GIS map.
                     </p>
                 </div>
             {% else %}
-                <div class="p-3 rounded-3 badge-status-completed">
+                <div class="p-3 rounded-3 badge-status-completed mb-3">
                     <div class="fw-bold mb-2"><i class="bi bi-check-circle-fill me-1"></i>Concern ADDRESSED ({{ report.current_status }})</div>
                     <div class="small">
                         <div class="mb-1"><strong>Status Updated To:</strong> {{ report.current_status }}</div>
@@ -117,6 +117,35 @@
                     </div>
                 </div>
             {% endif %}
+
+            <form method="POST" action="{{ url_for('admin.update_report_status', report_id=report.id) }}" class="pt-2 border-top">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Update Collection Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="Pending" {% if report.current_status == 'Pending' %}selected{% endif %}>Pending</option>
+                        <option value="In Progress" {% if report.current_status == 'In Progress' %}selected{% endif %}>In Progress (Collector Dispatched)</option>
+                        <option value="Collected" {% if report.current_status == 'Collected' %}selected{% endif %}>Completed — Collected</option>
+                        <option value="Cleaned" {% if report.current_status == 'Cleaned' %}selected{% endif %}>Completed — Cleaned</option>
+                    </select>
+                </div>
+                {% if personnel_list is defined and personnel_list %}
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Assign Garbage Collector</label>
+                    <select name="personnel_id" class="form-select form-select-sm">
+                        <option value="">-- Keep Current / Select Collector --</option>
+                        {% for p in personnel_list %}
+                        <option value="{{ p.id }}" {% if report.resolved_by_user_id == p.id %}selected{% endif %}>{{ p.full_name }} ({{ p.assigned_area or p.barangay }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Admin Notes / Instructions</label>
+                    <textarea name="note" rows="2" class="form-control form-control-sm" placeholder="Optional dispatch or resolution notes">{{ report.collection_notes or '' }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-brand btn-sm w-100">Save Status &amp; Assignment</button>
+            </form>
         </div>
 
         <!-- Status History & Audit Trail -->

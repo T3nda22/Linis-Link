@@ -6,11 +6,11 @@
  */
 
 const EcoGIS = (function () {
-    // Center point: Minglanilla Town Plaza / Municipal Hall area in Poblacion
-    const POBLACION_CENTER = [10.2450, 123.7960];
-    // Default Personnel Dispatch / Start Location: Minglanilla Municipal Hall
-    const DEFAULT_START_ORIGIN = [10.2458, 123.7968];
-    const DEFAULT_ZOOM = 16;
+    // Center point: Barangay Poblacion Ward 1 Barangay Hall (Caballero St.), Minglanilla
+    const POBLACION_CENTER = [10.2445, 123.7980];
+    // Default Personnel Dispatch / Start Location: Poblacion Ward 1 Barangay Hall
+    const DEFAULT_START_ORIGIN = [10.2445, 123.7980];
+    const DEFAULT_ZOOM = 17;
 
     // Registry of active map instances by containerId for route navigation
     const mapInstances = {};
@@ -123,6 +123,10 @@ const EcoGIS = (function () {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Linis-Link Minglanilla GIS'
         }).addTo(map);
 
+        setTimeout(function () {
+            map.invalidateSize();
+        }, 150);
+
         return map;
     }
 
@@ -140,7 +144,7 @@ const EcoGIS = (function () {
                     },
                     onEachFeature: function (feature, layer) {
                         layer.bindTooltip(
-                            "<strong>Minglanilla Poblacion Pilot Area</strong><br>Barangay Poblacion (Wards 1–4), Minglanilla, Cebu",
+                            "<strong>Barangay Poblacion Ward 1</strong><br>Designated Service Area, Minglanilla, Cebu",
                             { sticky: true }
                         );
                     }
@@ -238,7 +242,7 @@ const EcoGIS = (function () {
                             previewEl.className = 'coordinate-preview-box invalid mt-3 text-center';
                             previewEl.innerHTML = `
                                 <div class="text-danger fw-semibold small mb-1 d-flex align-items-center justify-content-center gap-1">
-                                    <i class="bi bi-x-circle-fill"></i> <span>Outside Minglanilla Poblacion Pilot Area</span>
+                                    <i class="bi bi-x-circle-fill"></i> <span>Outside Barangay Poblacion Ward 1 Service Area</span>
                                 </div>
                                 <div class="small text-danger">Please select a location inside the green dashed boundary on the map.</div>
                             `;
@@ -304,6 +308,13 @@ const EcoGIS = (function () {
 
         if (latInput && lngInput && latInput.value && lngInput.value) {
             setMarker(parseFloat(latInput.value), parseFloat(lngInput.value));
+        } else {
+            const urlParams = new URLSearchParams(window.location.search);
+            const qLat = parseFloat(urlParams.get('lat'));
+            const qLng = parseFloat(urlParams.get('lng'));
+            if (!isNaN(qLat) && !isNaN(qLng)) {
+                setMarker(qLat, qLng);
+            }
         }
 
         return { map, setMarker };
@@ -561,22 +572,10 @@ const EcoGIS = (function () {
                         const safeLoc = (props.location_description || '').replace(/'/g, "\\'");
                         let actionBtn = '';
                         if (options.role === 'personnel') {
-                            const startNavBtn = `
-                                <button type="button" class="btn btn-sm btn-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-1"
-                                    onclick="EcoGIS.startBinRoute('${containerId}', ${props.id}, ${coords[1]}, ${coords[0]}, '${props.tracking_code}', '${safeLoc}', '${props.status}')">
-                                    <i class="bi bi-cursor-fill"></i> <span>Start Route to Bin</span>
-                                </button>
-                            `;
                             if (props.status === 'Pending') {
-                                actionBtn = `
-                                    ${startNavBtn}
-                                    <a href="/personnel/report/${props.id}" class="btn btn-sm btn-brand w-100 mt-1">Mark Cleaned / Collected</a>
-                                `;
+                                actionBtn = `<a href="/personnel/report/${props.id}" class="btn btn-sm btn-brand w-100 mt-2">Mark Cleaned / Collected</a>`;
                             } else {
-                                actionBtn = `
-                                    ${startNavBtn}
-                                    <a href="/personnel/report/${props.id}" class="btn btn-sm btn-outline-secondary w-100 mt-1">View Report Details</a>
-                                `;
+                                actionBtn = `<a href="/personnel/report/${props.id}" class="btn btn-sm btn-outline-secondary w-100 mt-2">View Report Details</a>`;
                             }
                         } else if (options.role === 'admin') {
                             actionBtn = `<a href="/admin/report/${props.id}" class="btn btn-sm btn-outline-secondary w-100 mt-2">View Monitoring Details</a>`;

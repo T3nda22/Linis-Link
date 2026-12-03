@@ -1,166 +1,260 @@
 {% extends "shared/base.html" %}
-
-{% block title %}Resident Dashboard | Minglanilla Waste Management System{% endblock %}
+{% block title %}Resident Dashboard — LinisLink Minglanilla{% endblock %}
 
 {% block content %}
-<div class="row g-4">
-    <!-- Clean Page Header -->
-    <div class="col-12">
-        <div class="page-header-banner d-flex flex-wrap justify-content-between align-items-center gap-3">
+<!-- Resident Personal Profile & Barangay Banner -->
+<div class="linis-card p-4 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="linis-avatar-circle" style="width: 54px; height: 54px; font-size: 1.35rem;">
+                {{ current_user.full_name[0] }}
+            </div>
             <div>
-                <div class="eyebrow-badge mb-2">
-                    <i class="bi bi-person-check"></i>
-                    <span>Resident Portal &bull; Minglanilla Poblacion</span>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="eyebrow-badge"><i class="bi bi-house-heart-fill"></i>Barangay {{ current_user.barangay }}</span>
+                    {% if current_user.is_guest %}
+                        <span class="badge bg-light text-dark border"><i class="bi bi-person-badge me-1"></i>Guest Mode (No Account)</span>
+                    {% elif current_user.is_phone_verified %}
+                        <span class="badge-on-schedule"><i class="bi bi-patch-check-fill me-1"></i>SMS Alerts Active ({{ current_user.phone_number }})</span>
+                    {% else %}
+                        <a href="{{ url_for('auth.verify_otp') }}" class="badge badge-status-pending text-decoration-none">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>Phone Unverified — Click to Enter OTP
+                        </a>
+                    {% endif %}
                 </div>
-                <h1 class="h3 fw-bold mb-1">Welcome, {{ current_user.full_name }}</h1>
-                <p class="text-secondary small mb-0">
-                    Pinpoint full or overflowing garbage bins on the GIS map and track their cleaning or collection status.
-                </p>
+                <h2 class="h4 fw-bold mb-0">{{ current_user.full_name }}</h2>
+                <div class="small text-secondary">
+                    Report full, overflowing, or uncollected bins on the GIS map and receive SMS reminders for Barangay {{ current_user.barangay }}.
+                </div>
             </div>
-            <div class="d-flex gap-2">
-                <a href="{{ url_for('resident.new_report') }}" class="btn btn-brand d-inline-flex align-items-center gap-2">
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('resident.new_report') }}" class="btn btn-brand d-inline-flex align-items-center gap-2">
+                <i class="bi bi-geo-alt-fill"></i>
+                <span>Pinpoint Full Bin on Map</span>
+            </a>
+            <a href="{{ url_for('resident.my_reports') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+                <i class="bi bi-card-list"></i>
+                <span>My Reporting History</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 4 Resident KPI Cards -->
+<div class="row g-3 mb-3">
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green"><i class="bi bi-file-earmark-text-fill"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">My Submitted Reports</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ total_submitted }}</div>
+                    <span class="linis-kpi-trend up-green">Recorded</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle orange"><i class="bi bi-clock-fill"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Pending Review</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ pending_count if pending_count is defined else outstanding_count }}</div>
+                    <span class="linis-kpi-trend up-orange">Awaiting Crew</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle blue"><i class="bi bi-truck"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">In Progress</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ in_progress_count if in_progress_count is defined else 0 }}</div>
+                    <span class="linis-kpi-trend up-blue">Collector En Route</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="linis-kpi-card">
+            <div class="linis-kpi-circle green"><i class="bi bi-check-lg"></i></div>
+            <div class="linis-kpi-body">
+                <div class="linis-kpi-title">Completed</div>
+                <div class="linis-kpi-row">
+                    <div class="linis-kpi-num">{{ completed_count if completed_count is defined else addressed_count }}</div>
+                    <span class="linis-kpi-trend up-green">{{ collected_count }} Coll / {{ cleaned_count }} Cln</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Barangay GIS Waste Map Row -->
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="linis-card d-flex flex-column">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
                     <i class="bi bi-geo-alt-fill"></i>
-                    <span>Pinpoint Full Bin</span>
+                    <span>Barangay Poblacion Ward 1 GIS Waste Reports Map</span>
+                </h2>
+                <a href="{{ url_for('resident.new_report') }}" class="btn-view-pill">
+                    <i class="bi bi-plus-circle-fill me-1"></i><span>Pinpoint Full Bin on Map</span>
                 </a>
-                <a href="{{ url_for('resident.my_reports') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-card-list"></i>
-                    <span>My Reports</span>
-                </a>
+            </div>
+            <div class="px-3 pb-3">
+                <div id="residentDashboardMap" class="eco-map-container" style="height: 360px; min-height: 360px;"></div>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- 4 Modern KPI Stat Cards -->
-    <div class="col-md-3 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Total Submitted</div>
-                <div class="kpi-value">{{ total_submitted }}</div>
-                <div class="kpi-subtext">All recorded reports</div>
-            </div>
-            <div class="kpi-icon-box slate">
-                <i class="bi bi-journal-text"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Outstanding</div>
-                <div class="kpi-value text-warning">{{ outstanding_count }}</div>
-                <div class="kpi-subtext">Pending collection/cleaning</div>
-            </div>
-            <div class="kpi-icon-box amber">
-                <i class="bi bi-hourglass-split"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Marked Collected</div>
-                <div class="kpi-value text-success">{{ collected_count }}</div>
-                <div class="kpi-subtext">Bins collected by personnel</div>
-            </div>
-            <div class="kpi-icon-box emerald">
-                <i class="bi bi-truck"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="kpi-card">
-            <div>
-                <div class="kpi-label">Marked Cleaned</div>
-                <div class="kpi-value" style="color: var(--teal-600);">{{ cleaned_count }}</div>
-                <div class="kpi-subtext">Bins &amp; areas cleaned</div>
-            </div>
-            <div class="kpi-icon-box teal">
-                <i class="bi bi-stars"></i>
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Reports Section -->
+<!-- Middle Row: My Recent Reports + Notifications & SMS Alerts -->
+<div class="row g-3 mb-3">
     <div class="col-lg-8">
-        <div class="eco-card p-4 h-100">
+        <div class="linis-card p-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                <h2 class="h6 fw-bold mb-0">Recent Submitted Reports</h2>
-                <a href="{{ url_for('resident.my_reports') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+                <h3 class="h6 fw-bold mb-0"><i class="bi bi-pin-map-fill text-success me-2"></i>My Pinpointed Bin Reports</h3>
+                <a href="{{ url_for('resident.my_reports') }}" class="link-view-all">View All <i class="bi bi-arrow-right"></i></a>
             </div>
 
             {% if reports %}
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead>
-                            <tr>
-                                <th>Tracking ID</th>
-                                <th>Concern &amp; Location</th>
-                                <th>Submitted</th>
-                                <th>Status</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for r in reports %}
-                            <tr>
-                                <td class="font-monospace fw-semibold text-dark">{{ r.tracking_code }}</td>
-                                <td>
-                                    <div class="fw-semibold text-dark">{{ r.title }}</div>
-                                    <div class="small text-secondary"><i class="bi bi-geo-alt text-danger me-1"></i>{{ r.location_description }}</div>
-                                </td>
-                                <td class="small text-secondary">{{ r.submission_timestamp|format_datetime }}</td>
-                                <td>
-                                    <span class="badge {{ r.current_status|status_badge_class }}">
-                                        {{ r.current_status }} ({{ r.monitoring_state_label }})
-                                    </span>
-                                </td>
-                                <td class="text-end">
-                                    <a href="{{ url_for('resident.track_report', report_id=r.id) }}" class="btn btn-sm btn-outline-secondary">
-                                        Details
-                                    </a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+            <div class="table-responsive">
+                <table class="linis-schedule-table">
+                    <thead>
+                        <tr>
+                            <th>Tracking ID</th>
+                            <th>Concern &amp; Location</th>
+                            <th>Submitted</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in reports %}
+                        <tr>
+                            <td class="font-monospace fw-bold text-dark">{{ r.tracking_code }}</td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ r.title }}</div>
+                                <div class="small text-secondary"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ r.location_description }}</div>
+                            </td>
+                            <td class="small text-secondary">{{ r.submission_timestamp | format_datetime }}</td>
+                            <td>
+                                <span class="badge {{ r.current_status | status_badge_class }}">
+                                    {{ r.ui_status_label }} ({{ r.current_status }})
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('resident.track_report', report_id=r.id) }}" class="btn btn-xs btn-outline-secondary">Track</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% else %}
-                <div class="text-center py-5">
-                    <div class="kpi-icon-box emerald mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.4rem;">
-                        <i class="bi bi-geo-alt"></i>
-                    </div>
-                    <h3 class="h6 fw-bold text-dark mb-1">No reports submitted yet</h3>
-                    <p class="small text-secondary mb-3">Pinpoint the location of a full or overflowing garbage bin on the map to submit your first report.</p>
-                    <a href="{{ url_for('resident.new_report') }}" class="btn btn-brand">
-                        <i class="bi bi-plus-lg me-1"></i>Pinpoint Full Bin on Map
-                    </a>
-                </div>
+            <div class="text-center py-5">
+                <i class="bi bi-geo-alt text-success fs-1 d-block mb-2"></i>
+                <div class="fw-bold text-dark mb-1">No waste reports submitted yet</div>
+                <p class="small text-secondary mb-3">Pinpoint a full, overflowing, or uncollected garbage bin on the map.</p>
+                <a href="{{ url_for('resident.new_report') }}" class="btn btn-brand btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i>Pinpoint Full Bin
+                </a>
+            </div>
             {% endif %}
         </div>
     </div>
 
-    <!-- Right: Recent Status Alerts -->
     <div class="col-lg-4">
-        <div class="eco-card p-4 h-100">
+        <div class="linis-card p-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                <h3 class="h6 fw-bold mb-0">Recent Status Updates</h3>
-                <a href="{{ url_for('resident.notifications') }}" class="small text-decoration-none text-secondary">View All</a>
+                <h3 class="h6 fw-bold mb-0"><i class="bi bi-bell-fill text-success me-2"></i>Notifications &amp; SMS Reminders</h3>
+                <a href="{{ url_for('resident.notifications') }}" class="link-view-all">All</a>
             </div>
             <div class="vstack gap-2 small">
-                {% for n in notifications[:4] %}
+                {% for n in notifications %}
                 <div class="p-3 rounded-3 bg-light border">
-                    <div class="fw-semibold text-dark mb-1">{{ n.title }}</div>
+                    <div class="fw-bold text-dark mb-1">{{ n.title }}</div>
                     <div class="text-secondary mb-1">{{ n.notification_message }}</div>
-                    <div class="text-secondary" style="font-size: 0.72rem;">{{ n.created_timestamp|format_datetime }}</div>
+                    <div class="text-secondary" style="font-size: 0.72rem;">{{ n.created_timestamp | format_datetime }}</div>
                 </div>
                 {% else %}
-                <div class="text-secondary text-center py-5">
-                    <i class="bi bi-bell fs-3 d-block mb-2 opacity-50"></i>
-                    No status updates yet.
-                </div>
+                <div class="text-center py-4 text-secondary">No notifications yet.</div>
                 {% endfor %}
             </div>
         </div>
     </div>
 </div>
+
+<!-- Bottom Row: Upcoming Collection Schedules for Resident's Barangay -->
+<div class="row g-3">
+    <div class="col-12">
+        <div class="linis-card">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-calendar-check-fill"></i>
+                    <span>Upcoming Collection Schedules (Barangay {{ current_user.barangay }})</span>
+                </h2>
+                <a href="{{ url_for('main.schedules') }}" class="link-view-all">
+                    <span>View All Schedules</span> <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="px-3 pb-3">
+                <div class="table-responsive">
+                    <table class="linis-schedule-table">
+                        <thead>
+                            <tr>
+                                <th>Barangay &amp; Area</th>
+                                <th>Waste Type</th>
+                                <th>Collection Date &amp; Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in schedules %}
+                            {% set is_mine = (s.barangay == current_user.barangay) %}
+                            <tr {% if is_mine %}style="background-color: #f0fdf4;"{% endif %}>
+                                <td class="fw-bold text-dark">
+                                    Barangay {{ s.barangay }} — {{ s.area_name }}
+                                    {% if is_mine %}<span class="badge bg-success ms-1">Your Barangay</span>{% endif %}
+                                </td>
+                                <td>{{ s.waste_type }}</td>
+                                <td>
+                                    {{ s.collection_day }} &bull; {{ s.collection_time }}
+                                    {% if s.is_weekly %}<span class="badge bg-success-subtle text-success border ms-1">Weekly</span>{% endif %}
+                                </td>
+                                <td><span class="badge-on-schedule">{{ s.status }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof EcoGIS !== 'undefined' && document.getElementById('residentDashboardMap')) {
+        const dashMapObj = EcoGIS.initReportsMap('residentDashboardMap', {
+            initialStatus: 'all',
+            role: 'resident'
+        });
+        if (dashMapObj && dashMapObj.map) {
+            dashMapObj.map.on('click', function (e) {
+                const lat = e.latlng.lat.toFixed(6);
+                const lng = e.latlng.lng.toFixed(6);
+                window.location.href = "{{ url_for('resident.new_report') }}?lat=" + lat + "&lng=" + lng;
+            });
+        }
+    }
+});
+</script>
 {% endblock %}

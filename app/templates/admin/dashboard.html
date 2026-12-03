@@ -79,7 +79,7 @@
                 </a>
             </div>
             <div class="px-3 pb-3 flex-grow-1">
-                <div id="adminDashboardMap" class="eco-map-container h-100" style="min-height: 360px;"></div>
+                <div id="adminDashboardMap" class="eco-map-container" style="height: 380px; min-height: 380px;"></div>
             </div>
         </div>
     </div>
@@ -143,11 +143,13 @@
             <div class="linis-card-header">
                 <h2 class="linis-card-title">
                     <i class="bi bi-calendar-check-fill"></i>
-                    <span>Upcoming Collection Schedule</span>
+                    <span>Weekly Collection Schedule (Poblacion Ward 1)</span>
                 </h2>
-                <a href="{{ url_for('main.schedules') }}" class="link-view-all">
-                    <span>View Schedule</span> <i class="bi bi-arrow-right"></i>
-                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ url_for('main.schedules') }}" class="btn-view-pill">
+                        <i class="bi bi-calendar-plus me-1"></i><span>Set Up Weekly Schedule</span>
+                    </a>
+                </div>
             </div>
             <div class="px-3 pb-3">
                 <div class="table-responsive">
@@ -156,7 +158,7 @@
                             <tr>
                                 <th>Area</th>
                                 <th>Waste Type</th>
-                                <th>Collection Day</th>
+                                <th>Collection Day(s)</th>
                                 <th>Assigned Personnel</th>
                                 <th>Status</th>
                             </tr>
@@ -166,11 +168,124 @@
                             <tr>
                                 <td class="fw-bold text-dark">{{ s.area_name }}</td>
                                 <td>{{ s.waste_type }}</td>
-                                <td>{{ s.collection_day }}</td>
+                                <td>
+                                    {{ s.collection_day }} ({{ s.collection_time or '7:00 AM' }})
+                                    {% if s.is_weekly %}<span class="badge bg-success-subtle text-success border ms-1">Weekly</span>{% endif %}
+                                </td>
                                 <td class="small text-secondary">{{ s.assigned_personnel }} ({{ s.vehicle_unit }})</td>
                                 <td>
                                     <span class="badge-on-schedule">{{ s.status }}</span>
                                 </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-secondary small">
+                                    No weekly collection schedules set yet.
+                                    <a href="{{ url_for('main.schedules') }}" class="fw-bold text-success ms-1">Set up weekly schedule &rarr;</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Admin SMS Management Panel (Semaphore SMS Gateway) -->
+<div class="row g-3 mt-1">
+    <div class="col-lg-6">
+        <div class="linis-card h-100">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-broadcast-pin"></i>
+                    <span>Semaphore SMS Broadcast (Place-Based)</span>
+                </h2>
+                <a href="{{ url_for('admin.sms_management') }}" class="btn-view-pill">
+                    <span>Open SMS Console</span> <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="px-3 pb-3">
+                <form method="POST" action="{{ url_for('admin.sms_management') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="send_announcement">
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold mb-1">Target Barangay</label>
+                            <select name="target_barangay" class="form-select form-select-sm" id="dashTargetPlace">
+                                <option value="Poblacion Ward 1">Barangay Poblacion Ward 1 ({{ barangay_recipient_counts.get('Poblacion Ward 1', 0) if barangay_recipient_counts is defined else 0 }} verified)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold mb-1">Announcement Title</label>
+                            <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g., Ward 1 Collection Advisory" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold mb-1">SMS Message Body</label>
+                        <textarea name="content" class="form-control form-control-sm" rows="2" maxlength="240" placeholder="Enter important barangay announcement or schedule reminder..." required></textarea>
+                    </div>
+
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="confirm_recipient_group" value="1" id="dashConfirmGroup" required>
+                        <label class="form-check-label small text-secondary" for="dashConfirmGroup">
+                            I confirm sending this Semaphore SMS to verified residents registered in the selected place.
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-brand btn-sm fw-bold">
+                        <i class="bi bi-send-check-fill me-1"></i>Send Place-Based SMS Announcement
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="linis-card h-100">
+            <div class="linis-card-header">
+                <h2 class="linis-card-title">
+                    <i class="bi bi-chat-square-text-fill"></i>
+                    <span>Recent Semaphore SMS Activity</span>
+                </h2>
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="badge bg-success-subtle text-success border">{{ sms_sent_count|default(0) }} Accepted/Sent</span>
+                    <span class="badge bg-warning-subtle text-dark border">{{ sms_failed_count|default(0) }} Pending Key/Failed</span>
+                </div>
+            </div>
+            <div class="px-3 pb-3">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Recipient</th>
+                                <th>Place</th>
+                                <th>Type</th>
+                                <th>Gateway Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in recent_sms_logs|default([]) %}
+                            <tr>
+                                <td class="font-monospace">{{ log.phone_number }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ log.target_barangay or (log.user.barangay if log.user else '—') }}</span></td>
+                                <td><code>{{ log.message_type }}</code></td>
+                                <td>
+                                    {% if log.delivery_status == 'sent' %}
+                                        <span class="badge bg-success">Delivered</span>
+                                    {% elif log.delivery_status == 'api_accepted' %}
+                                        <span class="badge bg-info text-dark">API Accepted</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">{{ log.delivery_status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center text-secondary py-3">No SMS transactions logged yet.</td>
                             </tr>
                             {% endfor %}
                         </tbody>

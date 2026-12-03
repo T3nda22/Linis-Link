@@ -1,3 +1,8 @@
+# Environment variables & secrets (NEVER commit API keys)
+.env
+.env.local
+.env.*.local
+
 # Python virtual environment & bytecode
 .venv/
 venv/
@@ -8,6 +13,7 @@ __pycache__/
 
 # Flask instance & local SQLite DB
 instance/
+*.db
 
 # Build/Temporary archives & IDE files
 linis_link_netlify_deploy.zip

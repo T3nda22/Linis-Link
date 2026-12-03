@@ -5,33 +5,28 @@
  */
 
 const POBLACION_POLYGON = [
-    [10.2520, 123.7935],
-    [10.2545, 123.7982],
-    [10.2512, 123.8038],
-    [10.2455, 123.8050],
-    [10.2392, 123.8015],
-    [10.2360, 123.7940],
-    [10.2390, 123.7895],
-    [10.2465, 123.7890],
-    [10.2520, 123.7935]
+    [10.2482, 123.7968],
+    [10.2495, 123.8018],
+    [10.2455, 123.8045],
+    [10.2400, 123.8020],
+    [10.2395, 123.7972],
+    [10.2435, 123.7966],
+    [10.2482, 123.7968]
 ];
 
 const BBOX = {
-    min_lat: 10.2350,
-    max_lat: 10.2560,
-    min_lng: 123.7870,
-    max_lng: 123.8065
+    min_lat: 10.2390,
+    max_lat: 10.2500,
+    min_lng: 123.7960,
+    max_lng: 123.8050
 };
 
 const POBLACION_LANDMARKS = [
-    { name: 'Minglanilla Municipal Hall', lat: 10.2458, lng: 123.7968, zone: 'Poblacion Ward 3' },
-    { name: 'Immaculate Heart of Mary Parish Church', lat: 10.2452, lng: 123.7963, zone: 'Poblacion Ward 3' },
-    { name: 'Minglanilla Public Market', lat: 10.2440, lng: 123.7972, zone: 'Poblacion Ward 1' },
-    { name: 'Minglanilla Central Elementary School', lat: 10.2435, lng: 123.7955, zone: 'Poblacion Ward 2' },
     { name: 'Poblacion Ward 1 Barangay Hall (Caballero St.)', lat: 10.2445, lng: 123.7980, zone: 'Poblacion Ward 1' },
-    { name: 'Poblacion Ward 2 Barangay Hall (Ward 2-Tulay Rd)', lat: 10.2430, lng: 123.7940, zone: 'Poblacion Ward 2' },
-    { name: 'Poblacion Ward 3 Barangay Hall (Villordon St.)', lat: 10.2461, lng: 123.7963, zone: 'Poblacion Ward 3' },
-    { name: 'Poblacion Ward 4 Barangay Hall', lat: 10.2466, lng: 123.7941, zone: 'Poblacion Ward 4' }
+    { name: 'Minglanilla Public Market (Ward 1 Sector)', lat: 10.2440, lng: 123.7972, zone: 'Poblacion Ward 1' },
+    { name: 'Caballero Street Commercial & Residential Zone', lat: 10.2452, lng: 123.7988, zone: 'Poblacion Ward 1' },
+    { name: 'Ward 1 National Highway Junction', lat: 10.2428, lng: 123.7985, zone: 'Poblacion Ward 1' },
+    { name: 'Poblacion Ward 1 Lower Coastal Purok', lat: 10.2418, lng: 123.8002, zone: 'Poblacion Ward 1' }
 ];
 
 const WASTE_CATEGORIES = [
@@ -216,331 +211,95 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 
+const MINGLANILLA_BARANGAYS = [
+    'Poblacion Ward 1'
+];
+
+function cleanPhoneInput(raw) {
+    if (!raw) return '';
+    const s = String(raw).trim();
+    if (s.startsWith('+')) {
+        return '+' + s.slice(1).replace(/[\s\-()]/g, '');
+    }
+    return s.replace(/[\s\-()]/g, '');
+}
+
+function isValidPhPhone(raw) {
+    const cleaned = cleanPhoneInput(raw);
+    return /^(?:09\d{9}|\+639\d{9})$/.test(cleaned);
+}
+
+function normalizePhPhone(raw) {
+    const cleaned = cleanPhoneInput(raw);
+    if (!/^(?:09\d{9}|\+639\d{9})$/.test(cleaned)) return null;
+    if (cleaned.startsWith('09')) return '+63' + cleaned.slice(1);
+    return cleaned;
+}
+
 /* ==========================================================================
    Persistent Client-Side Database (localStorage)
    ========================================================================== */
 const EcoStore = (function () {
-    const STORAGE_KEY = 'linislink_minglanilla_db_v3';
+    const STORAGE_KEY = 'linislink_minglanilla_db_v7';
 
     const DEFAULT_USERS = [
         {
             id: 1,
             full_name: 'Engr. Roberto Alcantara',
-            email: 'admin@linislink.ph',
+            email: 'admin@ecotrack.ph',
             username: 'admin',
             password: 'AdminPass123!',
             role: 'admin',
-            phone_number: '0917-555-0100',
+            phone_number: '+639175550100',
+            barangay: 'Poblacion Ward 1',
+            assigned_area: 'Barangay Poblacion Ward 1',
+            is_phone_verified: true,
+            otp_code: null,
             account_status: 'active',
             created_at: '2026-10-01T08:00:00.000Z'
         },
         {
             id: 2,
             full_name: 'Danilo Santos',
-            email: 'collector1@linislink.ph',
+            email: 'collector1@ecotrack.ph',
             username: 'danilo_collector',
             password: 'CollectorPass123!',
             role: 'personnel',
-            phone_number: '0918-555-0201',
+            phone_number: '+639185550201',
+            barangay: 'Poblacion Ward 1',
+            assigned_area: 'Poblacion Ward 1',
+            is_phone_verified: true,
+            otp_code: null,
             account_status: 'active',
             created_at: '2026-10-01T08:05:00.000Z'
         },
         {
             id: 3,
             full_name: 'Ramon Fernandez',
-            email: 'collector2@linislink.ph',
+            email: 'collector2@ecotrack.ph',
             username: 'ramon_collector',
             password: 'CollectorPass123!',
             role: 'personnel',
-            phone_number: '0918-555-0202',
+            phone_number: '+639185550202',
+            barangay: 'Poblacion Ward 1',
+            assigned_area: 'Poblacion Ward 1',
+            is_phone_verified: true,
+            otp_code: null,
             account_status: 'active',
             created_at: '2026-10-01T08:10:00.000Z'
-        },
-        {
-            id: 4,
-            full_name: 'Juan Dela Cruz',
-            email: 'juan.delacruz@gmail.com',
-            username: 'juandc',
-            password: 'ResidentPass123!',
-            role: 'resident',
-            phone_number: '0919-555-0301',
-            account_status: 'active',
-            created_at: '2026-10-01T08:15:00.000Z'
-        },
-        {
-            id: 5,
-            full_name: 'Maria Clara Santos',
-            email: 'maria.santos@gmail.com',
-            username: 'mariaclara',
-            password: 'ResidentPass123!',
-            role: 'resident',
-            phone_number: '0919-555-0302',
-            account_status: 'active',
-            created_at: '2026-10-01T08:20:00.000Z'
         }
     ];
 
     function buildDefaultSeedState() {
-        const now = Date.now();
-        const hr = 3600 * 1000;
-        const reports = [
-            {
-                id: 1,
-                tracking_code: 'LL-2026-101A',
-                resident_id: 4,
-                title: 'Overflowing Waste Bin',
-                description: 'Public garbage bin at Poblacion Proper market entrance is overflowing and needs immediate collection.',
-                waste_category: 'Overflowing Bin',
-                location_description: 'Poblacion Proper, Near Minglanilla Public Market',
-                latitude: 10.2440,
-                longitude: 123.7972,
-                photo_data_url: null,
-                current_status: 'Pending',
-                resolved_by_id: null,
-                collection_proof_photo: null,
-                collection_notes: null,
-                submission_timestamp: new Date(now - 2 * hr).toISOString(),
-                last_updated_timestamp: new Date(now - 2 * hr).toISOString(),
-                resolved_timestamp: null
-            },
-            {
-                id: 2,
-                tracking_code: 'LL-2026-102B',
-                resident_id: 5,
-                title: 'Uncollected Garbage',
-                description: 'Stacked garbage bags along the roadside pickup point awaiting collection truck.',
-                waste_category: 'Uncollected Garbage',
-                location_description: 'Poblacion Ward 3, Immaculate Heart of Mary Parish Plaza',
-                latitude: 10.2452,
-                longitude: 123.7963,
-                photo_data_url: null,
-                current_status: 'In Progress',
-                resolved_by_id: 2,
-                collection_proof_photo: null,
-                collection_notes: 'Assigned to Danilo Santos (Truck MGL-01) — collection crew en route.',
-                submission_timestamp: new Date(now - 3 * hr).toISOString(),
-                last_updated_timestamp: new Date(now - 1 * hr).toISOString(),
-                resolved_timestamp: null
-            },
-            {
-                id: 3,
-                tracking_code: 'LL-2026-103C',
-                resident_id: 4,
-                title: 'Improper Waste Disposal',
-                description: 'Unsegregated plastic and residual waste bags left beside the corner receptacle.',
-                waste_category: 'Scattered Waste',
-                location_description: 'Near Main Road, Poblacion Ward 1 (Caballero St.)',
-                latitude: 10.2445,
-                longitude: 123.7980,
-                photo_data_url: null,
-                current_status: 'Collected',
-                resolved_by_id: 2,
-                collection_proof_photo: null,
-                collection_notes: 'Collected 45 kg of residual waste and cleared roadside corner.',
-                submission_timestamp: new Date(now - 5 * hr).toISOString(),
-                last_updated_timestamp: new Date(now - 2 * hr).toISOString(),
-                resolved_timestamp: new Date(now - 2 * hr).toISOString()
-            },
-            {
-                id: 4,
-                tracking_code: 'LL-2026-104D',
-                resident_id: 5,
-                title: 'Full Garbage Bin',
-                description: 'Pinpointed full community garbage bin in Ward 4 awaiting pickup.',
-                waste_category: 'Full Garbage Bin',
-                location_description: 'Poblacion Ward 4 Barangay Hall Corner, Minglanilla',
-                latitude: 10.2466,
-                longitude: 123.7941,
-                photo_data_url: null,
-                current_status: 'Pending',
-                resolved_by_id: null,
-                collection_proof_photo: null,
-                collection_notes: null,
-                submission_timestamp: new Date(now - 4 * hr).toISOString(),
-                last_updated_timestamp: new Date(now - 4 * hr).toISOString(),
-                resolved_timestamp: null
-            },
-            {
-                id: 5,
-                tracking_code: 'LL-2026-105E',
-                resident_id: 4,
-                title: 'Bins Needing Cleaning',
-                description: 'Roadside waste bin requires emptying and sanitation.',
-                waste_category: 'Bins Needing Cleaning',
-                location_description: 'Poblacion Ward 2 (Ward 2-Tulay Road), Minglanilla',
-                latitude: 10.2430,
-                longitude: 123.7940,
-                photo_data_url: null,
-                current_status: 'In Progress',
-                resolved_by_id: 3,
-                collection_proof_photo: null,
-                collection_notes: 'Ramon Fernandez dispatched with Eco-Truck MGL-02.',
-                submission_timestamp: new Date(now - 6 * hr).toISOString(),
-                last_updated_timestamp: new Date(now - 2 * hr).toISOString(),
-                resolved_timestamp: null
-            },
-            {
-                id: 6,
-                tracking_code: 'LL-2026-106F',
-                resident_id: 5,
-                title: 'Full Garbage Bin',
-                description: 'Pinpointed bin outside the school gate requiring collection and cleaning.',
-                waste_category: 'Full Garbage Bin',
-                location_description: 'Minglanilla Central Elementary School, Poblacion Ward 2',
-                latitude: 10.2435,
-                longitude: 123.7955,
-                photo_data_url: null,
-                current_status: 'Cleaned',
-                resolved_by_id: 3,
-                collection_proof_photo: null,
-                collection_notes: 'Bin emptied, sanitized, and surrounding sidewalk swept clean.',
-                submission_timestamp: new Date(now - 9 * hr).toISOString(),
-                last_updated_timestamp: new Date(now - 6 * hr).toISOString(),
-                resolved_timestamp: new Date(now - 6 * hr).toISOString()
-            },
-            {
-                id: 7,
-                tracking_code: 'LL-2026-107G',
-                resident_id: 4,
-                title: 'Overflowing Waste Bin',
-                description: 'Full recyclable and residual bin along Villordon Street.',
-                waste_category: 'Overflowing Bin',
-                location_description: 'Poblacion Ward 3 Barangay Hall (Villordon St.)',
-                latitude: 10.2461,
-                longitude: 123.7963,
-                photo_data_url: null,
-                current_status: 'Pending',
-                resolved_by_id: null,
-                collection_proof_photo: null,
-                collection_notes: null,
-                submission_timestamp: new Date(now - 7 * hr).toISOString(),
-                last_updated_timestamp: new Date(now - 7 * hr).toISOString(),
-                resolved_timestamp: null
-            },
-            {
-                id: 8,
-                tracking_code: 'LL-2026-108H',
-                resident_id: 5,
-                title: 'Full Garbage Bin',
-                description: 'Public waste bin near municipal plaza walkway.',
-                waste_category: 'Full Garbage Bin',
-                location_description: 'Minglanilla Municipal Hall Perimeter, Poblacion Ward 3',
-                latitude: 10.2458,
-                longitude: 123.7968,
-                photo_data_url: null,
-                current_status: 'Collected',
-                resolved_by_id: 2,
-                collection_proof_photo: null,
-                collection_notes: 'Collected during morning scheduled route and transported to Minglanilla MRF.',
-                submission_timestamp: new Date(now - 12 * hr).toISOString(),
-                last_updated_timestamp: new Date(now - 8 * hr).toISOString(),
-                resolved_timestamp: new Date(now - 8 * hr).toISOString()
-            }
-        ];
-
-        const schedules = [
-            {
-                id: 1,
-                area_name: 'Poblacion Proper',
-                waste_type: 'Residual Waste',
-                collection_day: 'Apr. 25, 2026 (Fri)',
-                collection_time: '06:00 AM - 08:30 AM',
-                assigned_personnel: 'Danilo Santos',
-                vehicle_unit: 'Truck MGL-01',
-                status: 'On Schedule'
-            },
-            {
-                id: 2,
-                area_name: 'San Francisco / Ward 2',
-                waste_type: 'Recyclable',
-                collection_day: 'Apr. 26, 2026 (Sat)',
-                collection_time: '06:30 AM - 09:00 AM',
-                assigned_personnel: 'Ramon Fernandez',
-                vehicle_unit: 'Eco-Truck MGL-02',
-                status: 'On Schedule'
-            },
-            {
-                id: 3,
-                area_name: 'Talima / Ward 3',
-                waste_type: 'Biodegradable',
-                collection_day: 'Apr. 27, 2026 (Sun)',
-                collection_time: '06:00 AM - 08:30 AM',
-                assigned_personnel: 'Danilo Santos',
-                vehicle_unit: 'Truck MGL-01',
-                status: 'On Schedule'
-            },
-            {
-                id: 4,
-                area_name: 'Poblacion Ward 1 (Public Market)',
-                waste_type: 'Biodegradable',
-                collection_day: 'Apr. 28, 2026 (Mon)',
-                collection_time: '05:30 AM - 08:00 AM',
-                assigned_personnel: 'Ramon Fernandez',
-                vehicle_unit: 'Truck MGL-01',
-                status: 'On Schedule'
-            },
-            {
-                id: 5,
-                area_name: 'Poblacion Ward 4',
-                waste_type: 'Residual Waste',
-                collection_day: 'Apr. 29, 2026 (Tue)',
-                collection_time: '06:00 AM - 09:00 AM',
-                assigned_personnel: 'Danilo Santos',
-                vehicle_unit: 'Eco-Truck MGL-02',
-                status: 'On Schedule'
-            }
-        ];
-
-        const announcements = [
-            {
-                id: 1,
-                title: 'Minglanilla Poblacion Weekend Community Clean-Up Drive',
-                category: 'Clean-Up Drive',
-                content: 'Join Barangay Poblacion officials, youth volunteers, and LinisLink coordinators for our monthly street and drainage clean-up starting at Minglanilla Town Plaza.',
-                event_date: 'Saturday, 06:00 AM - 10:00 AM',
-                location: 'Minglanilla Town Plaza & Poblacion Wards 1–4'
-            },
-            {
-                id: 2,
-                title: 'RA 9003 Household & Market Waste Segregation Reminder',
-                category: 'Segregation Advisory',
-                content: 'All households and commercial stalls in Minglanilla Poblacion are reminded to separate Biodegradable, Recyclable, and Residual waste prior to scheduled truck collection.',
-                event_date: 'Effective Daily',
-                location: 'Municipality of Minglanilla, Cebu'
-            },
-            {
-                id: 3,
-                title: 'Special Recyclable & Bulky Waste Recovery Schedule',
-                category: 'Collection Schedule',
-                content: 'Residents with recyclable materials (PET bottles, cardboard, metal, glass) may pinpoint their collection point on the LinisLink map every Saturday for MRF pickup.',
-                event_date: 'Every Saturday',
-                location: 'Barangay Poblacion Wards 1–4'
-            }
-        ];
-
-        const history = [
-            { id: 1, report_id: 1, updated_by_id: 4, previous_status: 'None', new_status: 'Pending', note: 'Resident pinpointed overflowing waste bin on the LinisLink GIS map.', timestamp: new Date(now - 2 * hr).toISOString() },
-            { id: 2, report_id: 2, updated_by_id: 5, previous_status: 'None', new_status: 'Pending', note: 'Resident pinpointed uncollected garbage on the LinisLink GIS map.', timestamp: new Date(now - 3 * hr).toISOString() },
-            { id: 3, report_id: 2, updated_by_id: 2, previous_status: 'Pending', new_status: 'In Progress', note: 'Assigned to Danilo Santos (Truck MGL-01) — collection crew en route.', timestamp: new Date(now - 1 * hr).toISOString() },
-            { id: 4, report_id: 3, updated_by_id: 4, previous_status: 'None', new_status: 'Pending', note: 'Resident pinpointed improper waste disposal on the LinisLink GIS map.', timestamp: new Date(now - 5 * hr).toISOString() },
-            { id: 5, report_id: 3, updated_by_id: 2, previous_status: 'Pending', new_status: 'Collected', note: 'Collected 45 kg of residual waste and cleared roadside corner.', timestamp: new Date(now - 2 * hr).toISOString() },
-            { id: 6, report_id: 6, updated_by_id: 3, previous_status: 'Pending', new_status: 'Cleaned', note: 'Bin emptied, sanitized, and surrounding sidewalk swept clean.', timestamp: new Date(now - 6 * hr).toISOString() }
-        ];
-
-        const notifications = [
-            { id: 1, user_id: 4, related_report_id: 1, title: 'Report Submitted (LL-2026-101A)', notification_message: 'Your pinpointed report at Poblacion Proper is now visible on the LinisLink GIS map.', is_read: false, created_timestamp: new Date(now - 2 * hr).toISOString() },
-            { id: 2, user_id: 5, related_report_id: 2, title: 'Crew Dispatched: In Progress (LL-2026-102B)', notification_message: 'Danilo Santos (Truck MGL-01) is now en route to collect the reported waste at Parish Plaza.', is_read: false, created_timestamp: new Date(now - 1 * hr).toISOString() },
-            { id: 3, user_id: 4, related_report_id: 3, title: 'Waste Collected (LL-2026-103C)', notification_message: 'Your reported concern near Main Road (Caballero St.) has been marked as Collected.', is_read: false, created_timestamp: new Date(now - 2 * hr).toISOString() }
-        ];
-
         return {
             users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
-            reports,
-            schedules,
-            announcements,
-            history,
-            notifications,
-            currentUserId: 1 // Default to Admin view matching the mockup
+            reports: [],
+            schedules: [],
+            announcements: [],
+            history: [],
+            sms_logs: [],
+            notifications: [],
+            currentUserId: 1
         };
     }
 
@@ -555,6 +314,7 @@ const EcoStore = (function () {
             const parsed = JSON.parse(raw);
             if (!parsed.schedules) parsed.schedules = buildDefaultSeedState().schedules;
             if (!parsed.announcements) parsed.announcements = buildDefaultSeedState().announcements;
+            if (!parsed.sms_logs) parsed.sms_logs = buildDefaultSeedState().sms_logs;
             return parsed;
         } catch (e) {
             return buildDefaultSeedState();
@@ -746,15 +506,16 @@ const EcoStore = (function () {
         return state.schedules || [];
     }
 
-    function addSchedule({ area_name, waste_type, collection_day, collection_time, assigned_personnel, vehicle_unit }) {
+    function addSchedule({ barangay, area_name, waste_type, collection_day, collection_time, assigned_personnel, vehicle_unit }) {
         const state = load();
         const nextId = state.schedules.length > 0 ? Math.max(...state.schedules.map(s => s.id)) + 1 : 1;
         const item = {
             id: nextId,
-            area_name,
+            barangay: barangay || 'Poblacion Ward 1',
+            area_name: area_name || barangay || 'Poblacion Ward 1',
             waste_type,
             collection_day,
-            collection_time: collection_time || '06:00 AM - 09:00 AM',
+            collection_time: collection_time || '7:00 AM',
             assigned_personnel: assigned_personnel || 'Danilo Santos',
             vehicle_unit: vehicle_unit || 'Truck MGL-01',
             status: 'On Schedule'
@@ -772,6 +533,72 @@ const EcoStore = (function () {
             save(state);
         }
         return s;
+    }
+
+    function dispatchScheduleSms(scheduleId) {
+        const state = load();
+        const sched = state.schedules.find(s => s.id === Number(scheduleId));
+        if (!sched) return { sent: 0, skipped_duplicate: 0, skipped_unverified: 0 };
+
+        const bgy = sched.barangay || sched.area_name;
+        const bgyLabel = bgy.toLowerCase().startsWith('barangay') ? bgy : `Barangay ${bgy}`;
+        const smsText = `ECO TRACK REMINDER: Waste collection in ${bgyLabel} is scheduled for ${sched.collection_day}, at ${sched.collection_time || '7:00 AM'}. Please prepare and properly dispose of your waste. Thank you!`;
+
+        const residents = state.users.filter(u => u.role === 'resident' && u.account_status === 'active' && u.barangay === bgy);
+        let sentCount = 0;
+        let dupCount = 0;
+        let unvCount = 0;
+
+        residents.forEach(res => {
+            if (!res.phone_number || !res.is_phone_verified) {
+                unvCount++;
+                return;
+            }
+            const already = (state.sms_logs || []).some(
+                l => l.user_id === res.id && l.schedule_id === sched.id && l.message_type === 'schedule_reminder'
+            );
+            if (already) {
+                dupCount++;
+                return;
+            }
+            const nextLogId = (state.sms_logs && state.sms_logs.length > 0) ? Math.max(...state.sms_logs.map(l => l.id)) + 1 : 1;
+            state.sms_logs.unshift({
+                id: nextLogId,
+                user_id: res.id,
+                schedule_id: sched.id,
+                phone_number: res.phone_number,
+                message_type: 'schedule_reminder',
+                message_body: smsText,
+                delivery_status: 'gateway_not_configured',
+                created_at: new Date().toISOString()
+            });
+            const nextNotifId = state.notifications.length > 0 ? Math.max(...state.notifications.map(n => n.id)) + 1 : 1;
+            state.notifications.unshift({
+                id: nextNotifId,
+                user_id: res.id,
+                related_report_id: null,
+                title: `SMS Collection Reminder (${bgyLabel})`,
+                notification_message: smsText,
+                is_read: false,
+                created_timestamp: new Date().toISOString()
+            });
+            sentCount++;
+        });
+
+        save(state);
+        return { sent: sentCount, skipped_duplicate: dupCount, skipped_unverified: unvCount };
+    }
+
+    function getSmsLogs(userId = null) {
+        const state = load();
+        const logs = (state.sms_logs || []).slice();
+        if (userId) {
+            return logs.filter(l => l.user_id === Number(userId));
+        }
+        return logs.map(l => ({
+            ...l,
+            user: state.users.find(u => u.id === l.user_id) || { full_name: 'Resident', barangay: 'Poblacion Proper' }
+        }));
     }
 
     function getAnnouncements() {
@@ -815,14 +642,25 @@ const EcoStore = (function () {
         return state.users.slice();
     }
 
-    function createUser({ full_name, email, username, phone_number, password, role }) {
+    function createUser({ full_name, email, username, phone_number, barangay, assigned_area, password, role }) {
         const state = load();
         const existsEmail = state.users.some(u => u.email.toLowerCase() === email.toLowerCase());
         if (existsEmail) return { error: 'Email address is already registered.' };
         const existsUser = state.users.some(u => u.username.toLowerCase() === username.toLowerCase());
         if (existsUser) return { error: 'Username is already taken.' };
 
+        if (!isValidPhPhone(phone_number)) {
+            return { error: 'Invalid Philippine mobile number. Accepted formats: 09XXXXXXXXX or +639XXXXXXXXX.' };
+        }
+        const normalizedPhone = normalizePhPhone(phone_number);
+        const existsPhone = state.users.some(u => normalizePhPhone(u.phone_number) === normalizedPhone);
+        if (existsPhone) {
+            return { error: 'This Philippine mobile number is already registered to another account.' };
+        }
+
         const nextId = state.users.length > 0 ? Math.max(...state.users.map(u => u.id)) + 1 : 1;
+        const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+        const isPersonnel = role === 'personnel';
         const newUser = {
             id: nextId,
             full_name,
@@ -830,13 +668,82 @@ const EcoStore = (function () {
             username,
             password,
             role: role || 'resident',
-            phone_number,
+            phone_number: normalizedPhone,
+            barangay: barangay || assigned_area || 'Poblacion Ward 1',
+            assigned_area: assigned_area || barangay || 'Poblacion Ward 1',
+            is_phone_verified: isPersonnel,
+            otp_code: isPersonnel ? null : otpCode,
             account_status: 'active',
             created_at: new Date().toISOString()
         };
         state.users.push(newUser);
+        if (!isPersonnel) {
+            const nextLogId = (state.sms_logs && state.sms_logs.length > 0) ? Math.max(...state.sms_logs.map(l => l.id)) + 1 : 1;
+            state.sms_logs.unshift({
+                id: nextLogId,
+                user_id: nextId,
+                schedule_id: null,
+                phone_number: normalizedPhone,
+                message_type: 'otp',
+                message_body: `ECO TRACK / LINISLINK VERIFICATION: Your 6-digit OTP code is ${otpCode}. Valid for 10 minutes.`,
+                delivery_status: 'gateway_not_configured',
+                created_at: new Date().toISOString()
+            });
+        }
         save(state);
-        return { user: newUser };
+        return { user: newUser, otpCode };
+    }
+
+    function updateUserPhoneAndBarangay(userId, rawPhone, newBarangay) {
+        const state = load();
+        const u = state.users.find(item => item.id === Number(userId));
+        if (!u) return { error: 'User not found.' };
+        if (!isValidPhPhone(rawPhone)) {
+            return { error: 'Invalid Philippine mobile number. Accepted formats: 09XXXXXXXXX or +639XXXXXXXXX.' };
+        }
+        const normalizedPhone = normalizePhPhone(rawPhone);
+        const dup = state.users.some(other => other.id !== u.id && normalizePhPhone(other.phone_number) === normalizedPhone);
+        if (dup) {
+            return { error: 'This mobile phone number is already registered to another account.' };
+        }
+
+        const phoneChanged = (normalizedPhone !== u.phone_number);
+        u.phone_number = normalizedPhone;
+        if (newBarangay) u.barangay = newBarangay;
+
+        if (phoneChanged || !u.is_phone_verified) {
+            const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+            u.is_phone_verified = false;
+            u.otp_code = otpCode;
+            const nextLogId = (state.sms_logs && state.sms_logs.length > 0) ? Math.max(...state.sms_logs.map(l => l.id)) + 1 : 1;
+            state.sms_logs.unshift({
+                id: nextLogId,
+                user_id: u.id,
+                schedule_id: null,
+                phone_number: normalizedPhone,
+                message_type: 'otp',
+                message_body: `ECO TRACK / LINISLINK VERIFICATION: Your 6-digit OTP code is ${otpCode}. Valid for 10 minutes.`,
+                delivery_status: 'gateway_not_configured',
+                created_at: new Date().toISOString()
+            });
+            save(state);
+            return { user: u, requiresOtp: true, otpCode };
+        }
+        save(state);
+        return { user: u, requiresOtp: false };
+    }
+
+    function verifyUserOtp(userId, enteredCode) {
+        const state = load();
+        const u = state.users.find(item => item.id === Number(userId));
+        if (!u) return { error: 'User not found.' };
+        if (!u.otp_code || String(enteredCode).trim() !== String(u.otp_code).trim()) {
+            return { error: 'Invalid 6-digit OTP code entered. Please check the code and try again.' };
+        }
+        u.is_phone_verified = true;
+        u.otp_code = null;
+        save(state);
+        return { user: u };
     }
 
     function toggleUserStatus(userId) {
@@ -875,12 +782,16 @@ const EcoStore = (function () {
         getSchedules,
         addSchedule,
         updateScheduleStatus,
+        dispatchScheduleSms,
+        getSmsLogs,
         getAnnouncements,
         addAnnouncement,
         getNotificationsForUser,
         markNotificationsRead,
         getAllUsers,
         createUser,
+        updateUserPhoneAndBarangay,
+        verifyUserOtp,
         toggleUserStatus,
         getAuditHistory
     };
@@ -890,9 +801,9 @@ const EcoStore = (function () {
    Leaflet GIS Mapping Engine (Client-Side)
    ========================================================================== */
 const EcoGIS = (function () {
-    const POBLACION_CENTER = [10.2450, 123.7960];
-    const DEFAULT_START_POINT = [10.2458, 123.7968]; // Minglanilla Municipal Hall
-    const DEFAULT_ZOOM = 16;
+    const POBLACION_CENTER = [10.2445, 123.7980];
+    const DEFAULT_START_POINT = [10.2445, 123.7980]; // Poblacion Ward 1 Barangay Hall
+    const DEFAULT_ZOOM = 17;
 
     const STATUS_COLORS = {
         'Pending': '#ef4444',      // Red Teardrop Pin
@@ -976,7 +887,7 @@ const EcoGIS = (function () {
             },
             onEachFeature: function (feature, layer) {
                 layer.bindTooltip(
-                    '<strong>Minglanilla Poblacion Service Area</strong><br>Barangay Poblacion (Wards 1–4), Minglanilla, Cebu',
+                    '<strong>Barangay Poblacion Ward 1</strong><br>Designated Service Area, Minglanilla, Cebu',
                     { sticky: true }
                 );
             }
@@ -1350,28 +1261,13 @@ const EcoGIS = (function () {
                 const icon = createStatusIcon(r.current_status);
                 const marker = L.marker([r.latitude, r.longitude], { icon });
 
-                const startBtn = `
-                    <button type="button" class="btn btn-sm btn-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-1" onclick="EcoGIS.startBinRoute('${containerId}', ${r.id})">
-                        <i class="bi bi-cursor-fill"></i> <span>Start Route to Bin</span>
-                    </button>
-                `;
-
                 let actionBtn = '';
                 if (options.role === 'personnel') {
-                    actionBtn = `
-                        ${startBtn}
-                        <a href="#/personnel/report/${r.id}" class="btn btn-sm btn-brand w-100 mt-1">Mark Cleaned / Collected</a>
-                    `;
+                    actionBtn = `<a href="#/personnel/report/${r.id}" class="btn btn-sm btn-brand w-100 mt-2">Mark Cleaned / Collected</a>`;
                 } else if (options.role === 'admin') {
-                    actionBtn = `
-                        ${startBtn}
-                        <a href="#/admin/report/${r.id}" class="btn btn-sm btn-outline-secondary w-100 mt-1">View Monitoring Details</a>
-                    `;
+                    actionBtn = `<a href="#/admin/report/${r.id}" class="btn btn-sm btn-outline-secondary w-100 mt-2">View Monitoring Details</a>`;
                 } else {
-                    actionBtn = `
-                        ${startBtn}
-                        <a href="#/resident/report/${r.id}" class="btn btn-sm btn-outline-secondary w-100 mt-1">View Report Status</a>
-                    `;
+                    actionBtn = `<a href="#/resident/report/${r.id}" class="btn btn-sm btn-outline-secondary w-100 mt-2">View Report Status</a>`;
                 }
 
                 const popupContent = `
@@ -1514,6 +1410,15 @@ const EcoApp = (function () {
         const sidebarEl = document.getElementById('appSidebar');
         const topbarEl = document.getElementById('appTopbar');
 
+        const isStandaloneAuth = ['/login', '/register', '/verify-otp'].includes(routePath);
+        if (isStandaloneAuth) {
+            if (sidebarEl) sidebarEl.style.display = 'none';
+            if (topbarEl) topbarEl.style.display = 'none';
+            return;
+        }
+        if (sidebarEl) sidebarEl.style.display = '';
+        if (topbarEl) topbarEl.style.display = '';
+
         const isDash = ['/', '/admin/dashboard', '/personnel/dashboard', '/resident/dashboard'].includes(routePath);
         const isMap = ['/admin/map', '/personnel/map', '/map'].includes(routePath);
         const isReports = routePath.startsWith('/admin/report') || routePath.startsWith('/personnel/task') || routePath.startsWith('/personnel/report') || routePath.startsWith('/resident/report');
@@ -1521,71 +1426,59 @@ const EcoApp = (function () {
         const isPersonnel = routePath === '/admin/users' || routePath === '/personnel';
         const isAnalytics = routePath === '/analytics' || routePath === '/admin/audit-log';
         const isAnnouncements = routePath === '/announcements' || routePath === '/about' || routePath === '/resident/notifications';
-        const isSettings = routePath === '/settings' || routePath === '/login' || routePath === '/register';
+        const isSettings = routePath === '/settings';
 
         const dashHref = !user ? '#/' : (user.role === 'admin' ? '#/admin/dashboard' : (user.role === 'personnel' ? '#/personnel/dashboard' : '#/resident/dashboard'));
-        const mapHref = !user ? '#/admin/map' : (user.role === 'personnel' ? '#/personnel/map' : '#/admin/map');
-        const reportsHref = !user ? '#/admin/reports' : (user.role === 'admin' ? '#/admin/reports' : (user.role === 'personnel' ? '#/personnel/tasks' : '#/resident/reports'));
+
+        let roleNavHtml = '';
+        if (user && user.role === 'admin') {
+            roleNavHtml = `
+                <a href="#/admin/dashboard" class="linis-nav-link ${isDash ? 'active' : ''}"><i class="bi bi-house-door-fill"></i><span>Admin Dashboard</span></a>
+                <a href="#/admin/map" class="linis-nav-link ${isMap ? 'active' : ''}"><i class="bi bi-geo-alt-fill"></i><span>GIS Monitoring Map</span></a>
+                <a href="#/admin/reports" class="linis-nav-link ${isReports ? 'active' : ''}"><i class="bi bi-file-earmark-text-fill"></i><span>Waste Reports</span></a>
+                <a href="#/schedules" class="linis-nav-link ${isSchedule ? 'active' : ''}"><i class="bi bi-calendar-event-fill"></i><span>Schedules &amp; SMS</span></a>
+                <a href="#/admin/users" class="linis-nav-link ${isPersonnel ? 'active' : ''}"><i class="bi bi-people-fill"></i><span>Users &amp; Collectors</span></a>
+                <a href="#/analytics" class="linis-nav-link ${isAnalytics ? 'active' : ''}"><i class="bi bi-bar-chart-fill"></i><span>Reports &amp; Analytics</span></a>
+                <a href="#/announcements" class="linis-nav-link ${isAnnouncements ? 'active' : ''}"><i class="bi bi-megaphone-fill"></i><span>Announcements</span></a>
+                <a href="#/settings" class="linis-nav-link ${isSettings ? 'active' : ''}"><i class="bi bi-gear-fill"></i><span>Settings</span></a>
+            `;
+        } else if (user && user.role === 'personnel') {
+            roleNavHtml = `
+                <a href="#/personnel/dashboard" class="linis-nav-link ${isDash ? 'active' : ''}"><i class="bi bi-house-door-fill"></i><span>Collector Dashboard</span></a>
+                <a href="#/personnel/map" class="linis-nav-link ${isMap ? 'active' : ''}"><i class="bi bi-geo-alt-fill"></i><span>Assigned GIS Map</span></a>
+                <a href="#/personnel/tasks" class="linis-nav-link ${isReports ? 'active' : ''}"><i class="bi bi-check2-square"></i><span>Assigned Tasks</span></a>
+                <a href="#/schedules" class="linis-nav-link ${isSchedule ? 'active' : ''}"><i class="bi bi-calendar-event-fill"></i><span>Assigned Schedules</span></a>
+                <a href="#/announcements" class="linis-nav-link ${isAnnouncements ? 'active' : ''}"><i class="bi bi-megaphone-fill"></i><span>Advisories</span></a>
+                <a href="#/settings" class="linis-nav-link ${isSettings ? 'active' : ''}"><i class="bi bi-gear-fill"></i><span>Account Settings</span></a>
+            `;
+        } else if (user && user.role === 'resident') {
+            roleNavHtml = `
+                <a href="#/resident/dashboard" class="linis-nav-link ${isDash ? 'active' : ''}"><i class="bi bi-house-door-fill"></i><span>My Dashboard</span></a>
+                <a href="#/resident/report/new" class="linis-nav-link ${routePath === '/resident/report/new' ? 'active' : ''}"><i class="bi bi-geo-alt-fill"></i><span>Pinpoint Full Bin</span></a>
+                <a href="#/resident/reports" class="linis-nav-link ${isReports && routePath !== '/resident/report/new' ? 'active' : ''}"><i class="bi bi-file-earmark-text-fill"></i><span>My Reports</span></a>
+                <a href="#/schedules" class="linis-nav-link ${isSchedule ? 'active' : ''}"><i class="bi bi-calendar-event-fill"></i><span>Collection Schedule</span></a>
+                <a href="#/resident/notifications" class="linis-nav-link ${routePath === '/resident/notifications' ? 'active' : ''}"><i class="bi bi-bell-fill"></i><span>Notifications &amp; SMS</span></a>
+                <a href="#/announcements" class="linis-nav-link ${routePath === '/announcements' ? 'active' : ''}"><i class="bi bi-megaphone-fill"></i><span>Segregation Guide</span></a>
+                <a href="#/settings" class="linis-nav-link ${isSettings ? 'active' : ''}"><i class="bi bi-gear-fill"></i><span>Profile &amp; Phone</span></a>
+            `;
+        } else {
+            roleNavHtml = `
+                <a href="#/login" class="linis-nav-link"><i class="bi bi-box-arrow-in-right"></i><span>Sign In</span></a>
+                <a href="#/register" class="linis-nav-link"><i class="bi bi-person-plus-fill"></i><span>Resident Sign Up</span></a>
+            `;
+        }
 
         if (sidebarEl) {
             sidebarEl.innerHTML = `
                 <div>
-                    <div class="linis-brand-box">
-                        <a href="#/" class="linis-brand-link">
-                            <div class="linis-logo-emblem">
-                                <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M12 16C12 16 26 8 36 22C42 30 34 44 22 40C10 36 12 16 12 16Z" fill="url(#leafGradN)" stroke="#bbf7d0" stroke-width="1.5"/>
-                                    <path d="M14 18C22 24 28 30 33 39" stroke="#0b351c" stroke-width="2" stroke-linecap="round"/>
-                                    <circle cx="38" cy="36" r="18" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
-                                    <path d="M38 25L43 31H39.5V36H36.5V31H33L38 25Z" fill="#f0fdf4"/>
-                                    <path d="M47 41L41 46V42.5H36V39.5H41V36L47 41Z" fill="#86efac"/>
-                                    <path d="M29 41L35 36V39.5H40V42.5H35V46L29 41Z" fill="#4ade80"/>
-                                    <defs>
-                                        <linearGradient id="leafGradN" x1="12" y1="12" x2="38" y2="42" gradientUnits="userSpaceOnUse">
-                                            <stop stop-color="#86efac"/>
-                                            <stop offset="1" stop-color="#22c55e"/>
-                                        </linearGradient>
-                                    </defs>
-                                </svg>
-                            </div>
-                            <div class="linis-brand-title">LinisLink</div>
-                            <div class="linis-brand-tagline">Cleaner Minglanilla,<br>Greener Tomorrow</div>
+                    <div class="linis-brand-box" style="background: #000000; padding: 1.15rem 1rem; border-bottom: 2px solid #16a34a;">
+                        <a href="${dashHref}" class="linis-brand-link">
+                            <img src="/images/linislink_logo.jpg" alt="LinisLink — Smarter, Cleaner, Greener" style="max-width: 178px; width: 100%; height: auto; object-fit: contain; display: block; margin: 0 auto;">
                         </a>
                     </div>
 
                     <nav class="linis-nav">
-                        <a href="${dashHref}" class="linis-nav-link ${isDash ? 'active' : ''}">
-                            <i class="bi bi-house-door-fill"></i>
-                            <span>Dashboard</span>
-                        </a>
-                        <a href="${mapHref}" class="linis-nav-link ${isMap ? 'active' : ''}">
-                            <i class="bi bi-geo-alt-fill"></i>
-                            <span>GIS Map</span>
-                        </a>
-                        <a href="${reportsHref}" class="linis-nav-link ${isReports ? 'active' : ''}">
-                            <i class="bi bi-file-earmark-text-fill"></i>
-                            <span>Waste Reports</span>
-                        </a>
-                        <a href="#/schedules" class="linis-nav-link ${isSchedule ? 'active' : ''}">
-                            <i class="bi bi-calendar-event-fill"></i>
-                            <span>Collection Schedule</span>
-                        </a>
-                        <a href="#/admin/users" class="linis-nav-link ${isPersonnel ? 'active' : ''}">
-                            <i class="bi bi-people-fill"></i>
-                            <span>Personnel</span>
-                        </a>
-                        <a href="#/analytics" class="linis-nav-link ${isAnalytics ? 'active' : ''}">
-                            <i class="bi bi-bar-chart-fill"></i>
-                            <span>Reports &amp; Analytics</span>
-                        </a>
-                        <a href="#/announcements" class="linis-nav-link ${isAnnouncements ? 'active' : ''}">
-                            <i class="bi bi-megaphone-fill"></i>
-                            <span>Announcements</span>
-                        </a>
-                        <a href="#/settings" class="linis-nav-link ${isSettings ? 'active' : ''}">
-                            <i class="bi bi-gear-fill"></i>
-                            <span>Settings</span>
-                        </a>
+                        ${roleNavHtml}
                     </nav>
                 </div>
 
@@ -1630,45 +1523,37 @@ const EcoApp = (function () {
                         <input type="text" id="topbarSearchInput" placeholder="Search reports, locations...">
                     </form>
 
-                    <a href="#/resident/report/new" class="btn btn-brand btn-sm rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 shadow-xs">
+                    <a href="${user ? '#/resident/report/new' : '#/login'}" class="btn btn-brand btn-sm rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 shadow-xs">
                         <i class="bi bi-geo-alt-fill"></i>
                         <span>Pinpoint Bin</span>
                     </a>
-
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-light border rounded-pill px-3 py-2 dropdown-toggle fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-sliders2 me-1 text-success"></i>Switch Role
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
-                            <li><h6 class="dropdown-header text-uppercase" style="font-size: 0.68rem;">Quick Role Preview</h6></li>
-                            <li><a class="dropdown-item small py-2" href="#" onclick="EcoApp.demoLogin('admin'); return false;"><i class="bi bi-shield-check text-primary me-2"></i>Admin / Officer View</a></li>
-                            <li><a class="dropdown-item small py-2" href="#" onclick="EcoApp.demoLogin('personnel'); return false;"><i class="bi bi-truck text-warning me-2"></i>Collection Personnel (Route Start)</a></li>
-                            <li><a class="dropdown-item small py-2" href="#" onclick="EcoApp.demoLogin('resident'); return false;"><i class="bi bi-person text-success me-2"></i>Resident (1-Click Pinpoint Bin)</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item small py-1 text-secondary" href="#" onclick="EcoApp.loadSampleData(); return false;"><i class="bi bi-database-add me-2"></i>Restore Sample Minglanilla Data</a></li>
-                            <li><a class="dropdown-item small py-1 text-danger" href="#" onclick="EcoApp.clearAllReports(); return false;"><i class="bi bi-arrow-counterclockwise me-2"></i>Clear All Reports</a></li>
-                        </ul>
-                    </div>
 
                     <a href="#/resident/notifications" class="linis-notif-btn" title="Notifications">
                         <i class="bi bi-bell-fill"></i>
                         <span class="linis-notif-badge">${unreadCount}</span>
                     </a>
 
+                    ${user ? `
                     <div class="dropdown">
                         <a href="#" class="linis-avatar-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="linis-avatar-circle">${escapeHtml(user ? user.full_name[0] : 'A')}</span>
-                            <span class="d-none d-sm-inline">${escapeHtml(user ? user.full_name.split(' ')[0] : 'Admin')}</span>
+                            <span class="linis-avatar-circle">${escapeHtml(user.full_name[0])}</span>
+                            <span class="d-none d-sm-inline">${escapeHtml(user.full_name.split(' ')[0])}</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
-                            <li><span class="dropdown-item-text small fw-bold text-dark">${escapeHtml(user ? user.full_name : 'Engr. Roberto Alcantara')}</span></li>
-                            <li><span class="dropdown-item-text text-muted small">${escapeHtml(user ? user.role.toUpperCase() : 'ADMIN')}</span></li>
+                            <li><span class="dropdown-item-text small fw-bold text-dark">${escapeHtml(user.full_name)}</span></li>
+                            <li><span class="dropdown-item-text text-muted small">${escapeHtml(user.role.toUpperCase())} &bull; ${escapeHtml(user.email)}</span></li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item small" href="#/settings"><i class="bi bi-gear me-2"></i>Settings</a></li>
                             <li><a class="dropdown-item small" href="#/about"><i class="bi bi-journal-text me-2"></i>Project Guide &amp; Scope</a></li>
                             <li><a class="dropdown-item small text-danger" href="#" onclick="EcoApp.logout(); return false;"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
                         </ul>
                     </div>
+                    ` : `
+                    <a href="#/login" class="linis-avatar-btn">
+                        <span class="linis-avatar-circle"><i class="bi bi-person-fill"></i></span>
+                        <span class="d-none d-sm-inline">Sign In</span>
+                    </a>
+                    `}
                 </div>
             `;
 
@@ -1900,21 +1785,25 @@ const EcoApp = (function () {
        Collection Schedule Management View (#/schedules)
        ---------------------------------------------------------------------- */
     function viewSchedules(mainEl) {
+        const user = EcoStore.getCurrentUser();
+        const isAdmin = !user || user.role === 'admin';
+        const isCollector = user && user.role === 'personnel';
         const schedules = EcoStore.getSchedules();
+        const smsLogs = EcoStore.getSmsLogs(user && user.role === 'resident' ? user.id : null);
 
         mainEl.innerHTML = `
             <div class="row g-4">
-                <div class="col-lg-8">
-                    <div class="linis-card p-4">
+                <div class="${isAdmin ? 'col-lg-8' : 'col-12'}">
+                    <div class="linis-card p-4 mb-4">
                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
                             <div>
                                 <div class="eyebrow-badge mb-1">
                                     <i class="bi bi-calendar-check-fill"></i>
-                                    <span>Regular Scheduled Collection &bull; Minglanilla</span>
+                                    <span>Barangay Collection Schedules &amp; SMS Reminders &bull; Minglanilla</span>
                                 </div>
                                 <h2 class="h4 fw-bold mb-1">Waste Collection Schedule Management</h2>
                                 <p class="text-secondary small mb-0">
-                                    Predetermined barangay collection schedules classified by area and waste type (RA 9003).
+                                    Manage barangay schedules and dispatch automated SMS reminders to verified residents in each barangay.
                                 </p>
                             </div>
                             <span class="badge-on-schedule">${schedules.length} Active Schedules</span>
@@ -1924,53 +1813,96 @@ const EcoApp = (function () {
                             <table class="linis-schedule-table">
                                 <thead>
                                     <tr>
-                                        <th>Area / Barangay Zone</th>
+                                        <th>Barangay &amp; Zone</th>
                                         <th>Waste Type</th>
-                                        <th>Collection Day &amp; Time</th>
-                                        <th>Assigned Crew</th>
+                                        <th>Collection Date &amp; Time</th>
+                                        <th>Assigned Collector</th>
                                         <th>Status</th>
-                                        <th class="text-end">Update</th>
+                                        ${(isAdmin || isCollector) ? '<th class="text-end">Actions</th>' : ''}
                                     </tr>
                                 </thead>
                                 <tbody>
                                     ${schedules.map(s => `
                                         <tr>
-                                            <td class="fw-bold text-dark"><i class="bi bi-geo-alt-fill text-success me-1"></i>${escapeHtml(s.area_name)}</td>
+                                            <td>
+                                                <div class="fw-bold text-dark"><i class="bi bi-geo-alt-fill text-success me-1"></i>Barangay ${escapeHtml(s.barangay || s.area_name)}</div>
+                                                <div class="small text-secondary">${escapeHtml(s.area_name)}</div>
+                                            </td>
                                             <td><span class="badge bg-light text-dark border">${escapeHtml(s.waste_type)}</span></td>
                                             <td>
                                                 <div class="fw-semibold">${escapeHtml(s.collection_day)}</div>
-                                                <div class="small text-secondary">${escapeHtml(s.collection_time || '06:00 AM - 09:00 AM')}</div>
+                                                <div class="small text-secondary">${escapeHtml(s.collection_time || '7:00 AM')}</div>
                                             </td>
                                             <td>
                                                 <div class="small fw-semibold text-dark">${escapeHtml(s.assigned_personnel || 'Danilo Santos')}</div>
                                                 <div class="small text-secondary">${escapeHtml(s.vehicle_unit || 'Truck MGL-01')}</div>
                                             </td>
                                             <td><span class="badge-on-schedule">${escapeHtml(s.status)}</span></td>
+                                            ${(isAdmin || isCollector) ? `
                                             <td class="text-end">
-                                                <select class="form-select form-select-sm d-inline-block" style="width: 132px;" onchange="EcoApp.changeScheduleStatus(${s.id}, this.value)">
-                                                    <option value="On Schedule" ${s.status === 'On Schedule' ? 'selected' : ''}>On Schedule</option>
-                                                    <option value="In Progress" ${s.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
-                                                    <option value="Completed" ${s.status === 'Completed' ? 'selected' : ''}>Completed</option>
-                                                    <option value="Delayed" ${s.status === 'Delayed' ? 'selected' : ''}>Delayed</option>
-                                                </select>
+                                                <div class="d-inline-flex flex-wrap gap-1 justify-content-end align-items-center">
+                                                    <select class="form-select form-select-sm d-inline-block" style="width: 128px;" onchange="EcoApp.changeScheduleStatus(${s.id}, this.value)">
+                                                        <option value="On Schedule" ${s.status === 'On Schedule' ? 'selected' : ''}>On Schedule</option>
+                                                        <option value="In Progress" ${s.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                                                        <option value="Completed" ${s.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                                                        <option value="Delayed" ${s.status === 'Delayed' ? 'selected' : ''}>Delayed</option>
+                                                    </select>
+                                                    ${isAdmin ? `
+                                                    <button type="button" class="btn btn-xs btn-brand" onclick="EcoApp.sendScheduleSms(${s.id})">
+                                                        <i class="bi bi-chat-dots-fill me-1"></i>Send SMS
+                                                    </button>
+                                                    ` : ''}
+                                                </div>
                                             </td>
+                                            ` : ''}
                                         </tr>
                                     `).join('')}
                                 </tbody>
                             </table>
                         </div>
                     </div>
+
+                    <div class="linis-card p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <div>
+                                <h3 class="h6 fw-bold mb-0"><i class="bi bi-chat-left-text-fill text-success me-2"></i>SMS Waste Collection Notifications Log</h3>
+                                <div class="small text-secondary">Sent only to verified Philippine mobile numbers &bull; Duplicate reminders prevented</div>
+                            </div>
+                            <span class="badge badge-status-pending">Gateway Not Configured (.env)</span>
+                        </div>
+                        <div class="vstack gap-2">
+                            ${smsLogs.slice(0, 8).map(log => `
+                                <div class="p-3 rounded-3 bg-light border small">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <div>
+                                            <strong class="text-dark">${escapeHtml(log.user ? log.user.full_name : 'Resident')}</strong>
+                                            <span class="font-monospace text-secondary ms-1">(${escapeHtml(log.phone_number)})</span>
+                                        </div>
+                                        <span class="text-secondary" style="font-size: 0.72rem;">${formatRelativeAgo(log.created_at)}</span>
+                                    </div>
+                                    <div class="font-monospace text-dark p-2 bg-white rounded border">${escapeHtml(log.message_body)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
                 </div>
 
+                ${isAdmin ? `
                 <div class="col-lg-4">
                     <div class="linis-card p-4">
                         <h3 class="h6 fw-bold mb-2 pb-2 border-bottom">
-                            <i class="bi bi-plus-circle-fill text-success me-1"></i>Publish Collection Schedule
+                            <i class="bi bi-plus-circle-fill text-success me-1"></i>Create Schedule &amp; Send SMS
                         </h3>
                         <form id="addScheduleForm">
                             <div class="mb-3">
-                                <label class="form-label small fw-bold">Area / Barangay Zone</label>
-                                <input type="text" id="sch_area" class="form-control form-control-sm" placeholder="e.g. Poblacion Proper" required>
+                                <label class="form-label small fw-bold">Target Barangay</label>
+                                <select id="sch_bgy" class="form-select form-select-sm">
+                                    ${MINGLANILLA_BARANGAYS.map(b => `<option value="${escapeHtml(b)}">Barangay ${escapeHtml(b)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Specific Zone / Street Description (Ward 1)</label>
+                                <input type="text" id="sch_area" class="form-control form-control-sm" placeholder="e.g. Caballero St. / Public Market Perimeter" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-bold">Waste Type (RA 9003)</label>
@@ -1981,17 +1913,19 @@ const EcoApp = (function () {
                                     <option value="Special Waste">Special Waste</option>
                                 </select>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label small fw-bold">Collection Day</label>
-                                <input type="text" id="sch_day" class="form-control form-control-sm" placeholder="e.g. Apr. 30, 2026 (Wed)" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label small fw-bold">Collection Window</label>
-                                <input type="text" id="sch_time" class="form-control form-control-sm" value="06:00 AM - 09:00 AM">
+                            <div class="row g-2 mb-3">
+                                <div class="col-7">
+                                    <label class="form-label small fw-bold">Collection Date</label>
+                                    <input type="text" id="sch_day" class="form-control form-control-sm" placeholder="e.g. November 30, 2026" required>
+                                </div>
+                                <div class="col-5">
+                                    <label class="form-label small fw-bold">Time</label>
+                                    <input type="text" id="sch_time" class="form-control form-control-sm" value="7:00 AM" required>
+                                </div>
                             </div>
                             <div class="row g-2 mb-3">
                                 <div class="col-6">
-                                    <label class="form-label small fw-bold">Personnel</label>
+                                    <label class="form-label small fw-bold">Collector</label>
                                     <input type="text" id="sch_person" class="form-control form-control-sm" value="Danilo Santos">
                                 </div>
                                 <div class="col-6">
@@ -1999,28 +1933,57 @@ const EcoApp = (function () {
                                     <input type="text" id="sch_vehicle" class="form-control form-control-sm" value="Truck MGL-01">
                                 </div>
                             </div>
+                            <div class="form-check mb-3 p-2 ps-4 rounded bg-light border">
+                                <input class="form-check-input ms-0 me-2" type="checkbox" id="sch_auto_sms" checked>
+                                <label class="form-check-label small fw-semibold text-dark" for="sch_auto_sms">
+                                    Automatically send SMS reminder to verified residents in this barangay
+                                </label>
+                            </div>
                             <button type="submit" class="btn btn-brand w-100">
-                                <i class="bi bi-calendar-plus me-1"></i>Save Schedule
+                                <i class="bi bi-calendar-plus me-1"></i>Publish Schedule
                             </button>
                         </form>
                     </div>
                 </div>
+                ` : ''}
             </div>
         `;
 
-        document.getElementById('addScheduleForm').addEventListener('submit', function (e) {
-            e.preventDefault();
-            EcoStore.addSchedule({
-                area_name: document.getElementById('sch_area').value.trim(),
-                waste_type: document.getElementById('sch_type').value,
-                collection_day: document.getElementById('sch_day').value.trim(),
-                collection_time: document.getElementById('sch_time').value.trim(),
-                assigned_personnel: document.getElementById('sch_person').value.trim(),
-                vehicle_unit: document.getElementById('sch_vehicle').value.trim()
+        const formEl = document.getElementById('addScheduleForm');
+        if (formEl) {
+            formEl.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const bgy = document.getElementById('sch_bgy').value;
+                const created = EcoStore.addSchedule({
+                    barangay: bgy,
+                    area_name: document.getElementById('sch_area').value.trim(),
+                    waste_type: document.getElementById('sch_type').value,
+                    collection_day: document.getElementById('sch_day').value.trim(),
+                    collection_time: document.getElementById('sch_time').value.trim(),
+                    assigned_personnel: document.getElementById('sch_person').value.trim(),
+                    vehicle_unit: document.getElementById('sch_vehicle').value.trim()
+                });
+                if (document.getElementById('sch_auto_sms').checked) {
+                    const res = EcoStore.dispatchScheduleSms(created.id);
+                    flash(`Schedule published for Barangay ${bgy}! ${res.sent} verified resident(s) queued in SMS Reminder Log.`, 'warning');
+                } else {
+                    flash('New collection schedule published!', 'success');
+                }
+                renderCurrentRoute();
             });
-            flash('New collection schedule published!', 'success');
-            renderCurrentRoute();
-        });
+        }
+    }
+
+    function sendScheduleSms(scheduleId) {
+        const res = EcoStore.dispatchScheduleSms(scheduleId);
+        if (res.sent > 0) {
+            flash(`Queued ${res.sent} SMS collection reminder(s) for verified residents (Gateway Not Configured in .env).`, 'warning');
+        } else if (res.skipped_duplicate > 0) {
+            flash(`Duplicate prevention: All ${res.skipped_duplicate} verified resident(s) in this barangay already received this schedule reminder.`, 'info');
+        } else {
+            flash('No verified residents found for this barangay.', 'warning');
+        }
+        renderCurrentRoute();
     }
 
     function changeScheduleStatus(id, newStatus) {
@@ -2270,36 +2233,64 @@ const EcoApp = (function () {
     }
 
     /* ----------------------------------------------------------------------
-       Settings & Role Switcher View (#/settings)
+       Settings, Account Profile, Standalone Login, Register & OTP Views
        ---------------------------------------------------------------------- */
     function viewSettings(mainEl) {
-        const users = EcoStore.getAllUsers();
+        const user = EcoStore.getCurrentUser();
+        if (!user) {
+            navigate('#/login');
+            return;
+        }
+        const smsLogs = EcoStore.getSmsLogs(user.id);
         mainEl.innerHTML = `
             <div class="row g-4">
                 <div class="col-lg-5">
                     <div class="linis-card p-4 mb-4">
-                        <h2 class="h5 fw-bold mb-2 pb-2 border-bottom"><i class="bi bi-sliders2 text-success me-2"></i>Quick Actor Role Switcher</h2>
-                        <p class="small text-secondary mb-3">Switch between the primary system actors in LinisLink:</p>
-                        <div class="d-grid gap-2">
-                            <button type="button" class="btn btn-outline-success text-start p-3" onclick="EcoApp.demoLogin('admin')">
-                                <div class="fw-bold"><i class="bi bi-shield-check me-2"></i>1. Barangay Admin / Waste Officer</div>
-                                <div class="small text-secondary">Manages schedules, announcements, personnel &amp; monitoring</div>
-                            </button>
-                            <button type="button" class="btn btn-outline-primary text-start p-3" onclick="EcoApp.demoLogin('personnel')">
-                                <div class="fw-bold"><i class="bi bi-truck me-2"></i>2. Waste Collector / Collection Personnel</div>
-                                <div class="small text-secondary">Starts route to pinpointed bins &amp; marks bins In Progress / Collected / Cleaned</div>
-                            </button>
-                            <button type="button" class="btn btn-outline-dark text-start p-3" onclick="EcoApp.demoLogin('resident')">
-                                <div class="fw-bold"><i class="bi bi-geo-alt-fill text-danger me-2"></i>3. Resident / Household</div>
-                                <div class="small text-secondary">1-click pinpoints full bins on the GIS map (photo optional)</div>
-                            </button>
+                        <h2 class="h5 fw-bold mb-3 pb-2 border-bottom"><i class="bi bi-person-badge-fill text-success me-2"></i>Account Profile &amp; Mobile Verification</h2>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="linis-avatar-circle" style="width: 52px; height: 52px; font-size: 1.25rem;">
+                                ${escapeHtml(user.full_name[0])}
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark fs-5">${escapeHtml(user.full_name)}</div>
+                                <div class="small text-secondary">@${escapeHtml(user.username)} &bull; <span class="badge-on-schedule">${escapeHtml(user.role === 'personnel' ? 'Garbage Collector' : user.role)}</span></div>
+                            </div>
                         </div>
-                        <div class="d-flex gap-2 mt-3 pt-3 border-top">
-                            <button type="button" class="btn btn-sm btn-brand flex-grow-1" onclick="EcoApp.loadSampleData()">
-                                <i class="bi bi-database-add me-1"></i>Restore Sample Data
+                        <div class="p-3 rounded-3 bg-light border small mb-3">
+                            <div class="mb-2"><strong>Email Address:</strong> ${escapeHtml(user.email)}</div>
+                            <div class="mb-2"><strong>Registered Barangay:</strong> Barangay ${escapeHtml(user.barangay || 'Poblacion Ward 1')}</div>
+                            <div class="mb-2 d-flex justify-content-between align-items-center">
+                                <span><strong>Mobile Number:</strong> <span class="font-monospace">${escapeHtml(user.phone_number || 'Not set')}</span></span>
+                                ${user.is_phone_verified
+                                    ? '<span class="badge-on-schedule"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>'
+                                    : '<a href="#/verify-otp" class="badge badge-status-pending text-decoration-none">Verify OTP</a>'
+                                }
+                            </div>
+                        </div>
+
+                        <h3 class="h6 fw-bold mb-2 pt-2 border-top">Update Mobile Number &amp; Barangay</h3>
+                        <p class="small text-secondary mb-3">
+                            Accepted formats: <code>09XXXXXXXXX</code> or <code>+639XXXXXXXXX</code>. Updating your number requires SMS OTP verification.
+                        </p>
+                        <form id="updatePhoneForm">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Philippine Mobile Number</label>
+                                <input type="text" id="set_phone" class="form-control form-control-sm" value="${escapeHtml(user.phone_number || '')}" placeholder="09171234567 or +639171234567" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Registered Barangay</label>
+                                <select id="set_bgy" class="form-select form-select-sm">
+                                    ${MINGLANILLA_BARANGAYS.map(b => `<option value="${escapeHtml(b)}" ${user.barangay === b ? 'selected' : ''}>Barangay ${escapeHtml(b)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-brand btn-sm w-100 py-2">
+                                <i class="bi bi-shield-check me-1"></i>Save &amp; Verify Mobile Number
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="EcoApp.clearAllReports()">
-                                <i class="bi bi-trash me-1"></i>Clear Reports
+                        </form>
+
+                        <div class="mt-3 pt-3 border-top">
+                            <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="EcoApp.logout()">
+                                <i class="bi bi-box-arrow-right me-1"></i>Sign Out of Account
                             </button>
                         </div>
                     </div>
@@ -2308,38 +2299,251 @@ const EcoApp = (function () {
                 <div class="col-lg-7">
                     <div class="linis-card p-4">
                         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                            <h2 class="h5 fw-bold mb-0"><i class="bi bi-people-fill text-success me-2"></i>Registered System Accounts</h2>
-                            <a href="#/admin/users" class="btn btn-sm btn-brand">Manage Personnel</a>
+                            <div>
+                                <h2 class="h6 fw-bold mb-0"><i class="bi bi-chat-square-text-fill text-success me-2"></i>Your SMS OTP &amp; Collection Reminder History</h2>
+                                <div class="small text-secondary">Recent SMS verification codes and waste collection schedule reminders</div>
+                            </div>
+                            <span class="badge badge-status-pending">Gateway Not Configured (.env)</span>
                         </div>
-                        <div class="table-responsive">
-                            <table class="linis-schedule-table">
-                                <thead>
-                                    <tr>
-                                        <th>Full Name</th>
-                                        <th>Role</th>
-                                        <th>Contact</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${users.map(u => `
-                                        <tr>
-                                            <td>
-                                                <div class="fw-bold text-dark">${escapeHtml(u.full_name)}</div>
-                                                <div class="small text-secondary">@${escapeHtml(u.username)} &bull; ${escapeHtml(u.email)}</div>
-                                            </td>
-                                            <td><span class="badge bg-light text-dark border">${escapeHtml(u.role)}</span></td>
-                                            <td class="small text-secondary">${escapeHtml(u.phone_number)}</td>
-                                            <td><span class="badge-on-schedule">${escapeHtml(u.account_status)}</span></td>
-                                        </tr>
-                                    `).join('')}
-                                </tbody>
-                            </table>
+                        <div class="vstack gap-2">
+                            ${smsLogs.map(log => `
+                                <div class="p-3 rounded-3 bg-light border small">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold text-dark text-uppercase" style="font-size: 0.72rem;">
+                                            ${log.message_type === 'otp' ? 'SMS OTP Verification' : 'Collection Schedule Reminder'} &bull; <span class="font-monospace">${escapeHtml(log.phone_number)}</span>
+                                        </span>
+                                        <span class="text-secondary" style="font-size: 0.72rem;">${formatRelativeAgo(log.created_at)}</span>
+                                    </div>
+                                    <div class="font-monospace text-dark p-2 bg-white rounded border">${escapeHtml(log.message_body)}</div>
+                                </div>
+                            `).join('')}
                         </div>
                     </div>
                 </div>
             </div>
         `;
+
+        document.getElementById('updatePhoneForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const rawPhone = document.getElementById('set_phone').value.trim();
+            const newBgy = document.getElementById('set_bgy').value;
+            const res = EcoStore.updateUserPhoneAndBarangay(user.id, rawPhone, newBgy);
+            if (res.error) {
+                flash(res.error, 'danger');
+                renderFlashMessages();
+                return;
+            }
+            if (res.requiresOtp) {
+                flash(`SMS Gateway Notice: No SMS_API_KEY configured in .env. Use verification OTP code: ${res.otpCode}`, 'warning');
+                navigate('#/verify-otp');
+            } else {
+                flash('Account settings updated!', 'success');
+                renderCurrentRoute();
+            }
+        });
+    }
+
+    function viewLogin(mainEl) {
+        mainEl.innerHTML = `
+            <div class="d-flex align-items-center justify-content-center py-4" style="min-height: 82vh;">
+                <div class="linis-card overflow-hidden shadow-lg" style="max-width: 460px; width: 100%; border-radius: 1.35rem;">
+                    <div style="background: #000000; padding: 1.5rem; text-align: center; border-bottom: 2px solid #16a34a;">
+                        <img src="/images/linislink_logo.jpg" alt="LinisLink — Smarter, Cleaner, Greener" style="max-width: 190px; width: 100%; height: auto; object-fit: contain;">
+                    </div>
+                    <div class="p-4 p-md-5">
+                        <div class="text-center mb-4">
+                            <h1 class="h4 fw-bold mb-1">Sign In to Your Account</h1>
+                            <p class="text-secondary small mb-0">Minglanilla, Cebu Waste Collection &amp; GIS Monitoring</p>
+                        </div>
+
+                        <form id="loginForm" novalidate>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold" for="login_id">Email or Username</label>
+                                <input type="text" class="form-control" id="login_id" placeholder="Enter your email or username" required>
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label small fw-bold" for="password">Password</label>
+                                <input type="password" class="form-control" id="password" placeholder="••••••••" required>
+                            </div>
+                            <button type="submit" class="btn btn-brand w-100 py-2 fw-bold">Sign In</button>
+                        </form>
+
+                        <div class="text-center mt-4 pt-3 border-top small text-secondary">
+                            Don't have a resident account yet?
+                            <a href="#/register" class="fw-bold text-success text-decoration-none ms-1">Sign Up Here</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('loginForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const loginId = document.getElementById('login_id').value.trim().toLowerCase();
+            const pass = document.getElementById('password').value;
+            const users = EcoStore.getAllUsers();
+            const found = users.find(u => (u.email.toLowerCase() === loginId || u.username.toLowerCase() === loginId) && u.password === pass);
+            if (!found) {
+                flash('Invalid email/username or password.', 'danger');
+                renderFlashMessages();
+                return;
+            }
+            EcoStore.setCurrentUser(found.id);
+            if (found.role === 'resident' && !found.is_phone_verified) {
+                navigate('#/verify-otp');
+                return;
+            }
+            flash(`Welcome back, ${found.full_name}!`, 'success');
+            if (found.role === 'admin') navigate('#/admin/dashboard');
+            else if (found.role === 'personnel') navigate('#/personnel/dashboard');
+            else navigate('#/resident/dashboard');
+        });
+    }
+
+    function viewRegister(mainEl) {
+        mainEl.innerHTML = `
+            <div class="d-flex align-items-center justify-content-center py-3" style="min-height: 85vh;">
+                <div class="linis-card overflow-hidden shadow-lg" style="max-width: 500px; width: 100%; border-radius: 1.35rem;">
+                    <div style="background: #000000; padding: 1.4rem; text-align: center; border-bottom: 2px solid #16a34a;">
+                        <img src="/images/linislink_logo.jpg" alt="LinisLink — Smarter, Cleaner, Greener" style="max-width: 180px; width: 100%; height: auto; object-fit: contain;">
+                    </div>
+                    <div class="p-4 p-md-5">
+                        <div class="text-center mb-4">
+                            <h1 class="h4 fw-bold mb-1">Create Resident Account</h1>
+                            <p class="text-secondary small mb-0">Register your Barangay &amp; Philippine mobile number for SMS collection alerts</p>
+                        </div>
+
+                        <form id="registerForm">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Full Name</label>
+                                <input type="text" class="form-control" id="reg_name" placeholder="e.g. Juan Dela Cruz" required>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Email Address</label>
+                                    <input type="email" class="form-control" id="reg_email" placeholder="juan@example.com" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Username</label>
+                                    <input type="text" class="form-control" id="reg_username" placeholder="juandc" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Registered Barangay in Minglanilla</label>
+                                <select id="reg_bgy" class="form-select">
+                                    ${MINGLANILLA_BARANGAYS.map(b => `<option value="${escapeHtml(b)}">Barangay ${escapeHtml(b)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Philippine Mobile Number <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="reg_phone" placeholder="09171234567 or +639171234567" required>
+                                <div class="form-text" style="font-size: 0.74rem;">Accepted formats: <code>09XXXXXXXXX</code> or <code>+639XXXXXXXXX</code></div>
+                            </div>
+                            <div class="row g-2 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Password</label>
+                                    <input type="password" class="form-control" id="reg_pass" placeholder="Min. 6 characters" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Confirm Password</label>
+                                    <input type="password" class="form-control" id="reg_confirm" placeholder="Repeat password" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-brand w-100 py-2 fw-bold">Create Account &amp; Verify via OTP</button>
+                        </form>
+
+                        <div class="text-center mt-4 pt-3 border-top small text-secondary">
+                            Already have an account?
+                            <a href="#/login" class="fw-bold text-success text-decoration-none ms-1">Sign In Here</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('registerForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const full_name = document.getElementById('reg_name').value.trim();
+            const email = document.getElementById('reg_email').value.trim();
+            const username = document.getElementById('reg_username').value.trim();
+            const barangay = document.getElementById('reg_bgy').value;
+            const phone_number = document.getElementById('reg_phone').value.trim();
+            const password = document.getElementById('reg_pass').value;
+            const confirm = document.getElementById('reg_confirm').value;
+
+            if (password !== confirm) {
+                flash('Passwords must match.', 'danger');
+                renderFlashMessages();
+                return;
+            }
+            const res = EcoStore.createUser({ full_name, email, username, phone_number, barangay, password, role: 'resident' });
+            if (res.error) {
+                flash(res.error, 'danger');
+                renderFlashMessages();
+                return;
+            }
+            EcoStore.setCurrentUser(res.user.id);
+            flash(`SMS Gateway Notice: No SMS_API_KEY configured in .env. Use verification OTP code: ${res.otpCode}`, 'warning');
+            navigate('#/verify-otp');
+        });
+    }
+
+    function viewVerifyOtp(mainEl) {
+        const user = EcoStore.getCurrentUser();
+        if (!user) {
+            navigate('#/login');
+            return;
+        }
+        mainEl.innerHTML = `
+            <div class="d-flex align-items-center justify-content-center py-4" style="min-height: 82vh;">
+                <div class="linis-card overflow-hidden shadow-lg" style="max-width: 460px; width: 100%; border-radius: 1.35rem;">
+                    <div style="background: #000000; padding: 1.4rem; text-align: center; border-bottom: 2px solid #16a34a;">
+                        <img src="/images/linislink_logo.jpg" alt="LinisLink — Smarter, Cleaner, Greener" style="max-width: 180px; width: 100%; height: auto; object-fit: contain;">
+                    </div>
+                    <div class="p-4 p-md-5">
+                        <div class="text-center mb-3">
+                            <h1 class="h4 fw-bold mb-1">Verify Mobile Number</h1>
+                            <p class="text-secondary small mb-0">
+                                Enter the 6-digit OTP verification code for <strong class="text-dark font-monospace">${escapeHtml(user.phone_number)}</strong>
+                            </p>
+                            <span class="badge bg-light text-dark border mt-2">Barangay ${escapeHtml(user.barangay)}</span>
+                        </div>
+
+                        ${user.otp_code ? `
+                        <div class="p-3 rounded-3 mb-3 border" style="background: #fffbeb; border-color: #fde68a !important;">
+                            <div class="small fw-bold text-dark mb-1"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>SMS Gateway Not Configured</div>
+                            <div class="small text-secondary mb-2">No carrier SMS was sent because <code>SMS_API_KEY</code> is not set in environment variables.</div>
+                            <div class="p-2 rounded bg-white border text-center">
+                                <span class="small text-secondary">Verification OTP Code:</span>
+                                <span class="fw-bold font-monospace fs-5 text-success ms-1">${escapeHtml(user.otp_code)}</span>
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        <form id="otpForm">
+                            <div class="mb-4">
+                                <label class="form-label small fw-bold text-center d-block">6-Digit OTP Verification Code</label>
+                                <input type="text" id="otp_input" class="form-control form-control-lg text-center font-monospace fw-bold" maxlength="6" placeholder="000000" style="letter-spacing: 0.45em; font-size: 1.35rem;" required>
+                            </div>
+                            <button type="submit" class="btn btn-brand w-100 py-2 fw-bold">Verify Phone Number</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('otpForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const code = document.getElementById('otp_input').value.trim();
+            const res = EcoStore.verifyUserOtp(user.id, code);
+            if (res.error) {
+                flash(res.error, 'danger');
+                renderFlashMessages();
+                return;
+            }
+            flash(`Mobile number ${user.phone_number} verified! You will now receive SMS waste collection reminders for Barangay ${user.barangay}.`, 'success');
+            navigate('#/resident/dashboard');
+        });
     }
 
     /* ----------------------------------------------------------------------
@@ -2506,9 +2710,9 @@ const EcoApp = (function () {
                     <div class="linis-card p-4">
                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
                             <div>
-                                <h2 class="h4 fw-bold mb-1">LinisLink Shared GIS Map &amp; Route Navigation</h2>
+                                <h2 class="h4 fw-bold mb-1">LinisLink Shared GIS Map</h2>
                                 <p class="text-secondary small mb-0">
-                                    Click <strong>Start</strong> on any pinpointed bin to isolate that destination and draw the turn-by-turn route from your starting location.
+                                    Inspect pinpointed bins on the Barangay Poblacion Ward 1 GIS map and update collection status directly.
                                 </p>
                             </div>
                             <select id="fullMapFilter" class="form-select form-select-sm" style="max-width: 220px;">
@@ -2539,9 +2743,6 @@ const EcoApp = (function () {
                                                 <div class="fw-bold text-dark">${escapeHtml(r.title)}</div>
                                                 <div class="text-secondary small mb-2"><i class="bi bi-geo-alt text-danger me-1"></i>${escapeHtml(r.location_description)}</div>
                                                 <div class="d-flex flex-wrap gap-1 pt-2 border-top">
-                                                    <button type="button" class="btn btn-xs btn-primary" onclick="EcoGIS.startBinRoute('collectorFullRouteMap', ${r.id})">
-                                                        <i class="bi bi-cursor-fill me-1"></i>Start
-                                                    </button>
                                                     <button type="button" class="btn btn-xs btn-outline-primary" onclick="EcoApp.quickMarkReport(${r.id}, 'In Progress')">In Progress</button>
                                                     <button type="button" class="btn btn-xs btn-brand" onclick="EcoApp.quickMarkReport(${r.id}, 'Collected')">Collected</button>
                                                     <button type="button" class="btn btn-xs btn-outline-secondary" onclick="EcoApp.quickMarkReport(${r.id}, 'Cleaned')">Cleaned</button>
@@ -2659,7 +2860,6 @@ const EcoApp = (function () {
                                     <td><span class="badge ${statusBadgeClass(r.current_status)}">${escapeHtml(r.ui_status_label)} (${escapeHtml(r.current_status)})</span></td>
                                     <td class="text-end">
                                         <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
-                                            <a href="#/personnel/map?start_route=${r.id}" class="btn btn-xs btn-primary"><i class="bi bi-cursor-fill me-1"></i>Start Route</a>
                                             <button type="button" class="btn btn-xs btn-outline-primary" onclick="EcoApp.quickMarkReport(${r.id}, 'In Progress')">In Progress</button>
                                             <button type="button" class="btn btn-xs btn-brand" onclick="EcoApp.quickMarkReport(${r.id}, 'Collected')">Collected</button>
                                             <button type="button" class="btn btn-xs btn-outline-secondary" onclick="EcoApp.quickMarkReport(${r.id}, 'Cleaned')">Cleaned</button>
@@ -2696,9 +2896,6 @@ const EcoApp = (function () {
                                 <h2 class="h4 fw-bold mb-1">${escapeHtml(report.title)}</h2>
                                 <span class="badge ${statusBadgeClass(report.current_status)}">${escapeHtml(report.ui_status_label)} (${escapeHtml(report.current_status)})</span>
                             </div>
-                            <a href="#/personnel/map?start_route=${report.id}" class="btn btn-sm btn-primary">
-                                <i class="bi bi-cursor-fill me-1"></i>Start Route to Bin
-                            </a>
                         </div>
 
                         <p class="small text-secondary mb-3">${escapeHtml(report.description)}</p>
@@ -2920,7 +3117,13 @@ const EcoApp = (function () {
             viewPersonnelUsers(mainEl);
         } else if (routePath === '/resident/notifications') {
             viewNotifications(mainEl);
-        } else if (routePath === '/settings' || routePath === '/login' || routePath === '/register') {
+        } else if (routePath === '/login') {
+            viewLogin(mainEl);
+        } else if (routePath === '/register') {
+            viewRegister(mainEl);
+        } else if (routePath === '/verify-otp') {
+            viewVerifyOtp(mainEl);
+        } else if (routePath === '/settings') {
             viewSettings(mainEl);
         } else {
             viewMainDashboard(mainEl);
@@ -2939,6 +3142,7 @@ const EcoApp = (function () {
         logout,
         quickMarkReport,
         changeScheduleStatus,
+        sendScheduleSms,
         loadSampleData,
         clearAllReports
     };

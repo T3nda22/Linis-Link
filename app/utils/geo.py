@@ -1,65 +1,39 @@
 """
-Geographic utility module for ECO TRACK: Poblacion, Minglanilla, Cebu.
+Geographic utility module for LinisLink (ECO TRACK): Barangay Poblacion Ward 1, Minglanilla, Cebu.
 
 NOTE ON BOUNDARY ACCURACY (BSIT Capstone Requirement):
 As required by the capstone specification:
-"Use a verified geographical boundary for Poblacion, Minglanilla, when reliable boundary data is available.
+"Use a verified geographical boundary for Barangay Poblacion Ward 1, Minglanilla, when reliable boundary data is available.
 Do not invent geographic boundaries. If verified boundary data is unavailable, label the service area as approximate until verified.
 Validate submitted coordinates against the defined service area on the server, not only in the browser."
 
-This boundary defines the operational perimeter covering Barangay Poblacion Wards 1, 2, 3, and 4
-in Minglanilla, Cebu, based on OpenStreetMap quarter boundaries, national highway markers,
-and municipal administrative landmarks. It is labeled as an approximate designated service boundary
-pending official LGU cadastre boundary verification.
+This boundary defines the operational perimeter covering Barangay Poblacion Ward 1
+in Minglanilla, Cebu (including Poblacion Ward 1 Barangay Hall on Caballero St.,
+Minglanilla Public Market sector, and surrounding Ward 1 streets/coastal edge).
+It is labeled as an approximate designated service boundary pending official LGU cadastre verification.
 """
 
-# Polygon vertices for Barangay Poblacion, Minglanilla, Cebu [lat, lng]
+# Polygon vertices for Barangay Poblacion Ward 1, Minglanilla, Cebu [lat, lng]
 POBLACION_POLYGON = [
-    [10.2520, 123.7935],  # Northwest: Upper Poblacion near Tubod/Pakigne border
-    [10.2545, 123.7982],  # North: Ward 4 / Tulay junction
-    [10.2512, 123.8038],  # Northeast: Coastal shoreline towards Tulay
-    [10.2455, 123.8050],  # East: Coastal edge / Bohol Strait
-    [10.2392, 123.8015],  # Southeast: Lower coastal ward boundary
-    [10.2360, 123.7940],  # South: Calajo-an boundary near coastal road
-    [10.2390, 123.7895],  # Southwest: Ward 2 / Calajo-an border
-    [10.2465, 123.7890],  # West: Ward 3 / Cadulawan border
-    [10.2520, 123.7935]   # Closed loop
+    [10.2482, 123.7968],  # Northwest: Upper Ward 1 / Poblacion junction
+    [10.2495, 123.8018],  # Northeast: Coastal shoreline boundary toward Tulay
+    [10.2455, 123.8045],  # East: Coastal edge / Bohol Strait
+    [10.2400, 123.8020],  # Southeast: Lower Ward 1 coastal edge
+    [10.2395, 123.7972],  # South: South Highway / Ward 1 border
+    [10.2435, 123.7966],  # West: Minglanilla Public Market perimeter
+    [10.2482, 123.7968]   # Closed loop
 ]
 
 # Bounding box for fast rejection checks
 BBOX = {
-    'min_lat': 10.2350,
-    'max_lat': 10.2560,
-    'min_lng': 123.7870,
-    'max_lng': 123.8065
+    'min_lat': 10.2390,
+    'max_lat': 10.2500,
+    'min_lng': 123.7960,
+    'max_lng': 123.8050
 }
 
-# Key landmarks within Poblacion, Minglanilla for reference and test fixtures
+# Key landmarks exclusively within Barangay Poblacion Ward 1, Minglanilla
 POBLACION_LANDMARKS = [
-    {
-        'name': 'Minglanilla Municipal Hall',
-        'lat': 10.2458,
-        'lng': 123.7968,
-        'zone': 'Poblacion Ward 3'
-    },
-    {
-        'name': 'Immaculate Heart of Mary Parish Church',
-        'lat': 10.2452,
-        'lng': 123.7963,
-        'zone': 'Poblacion Ward 3'
-    },
-    {
-        'name': 'Minglanilla Public Market',
-        'lat': 10.2440,
-        'lng': 123.7972,
-        'zone': 'Poblacion Ward 1'
-    },
-    {
-        'name': 'Minglanilla Central Elementary School',
-        'lat': 10.2435,
-        'lng': 123.7955,
-        'zone': 'Poblacion Ward 2'
-    },
     {
         'name': 'Poblacion Ward 1 Barangay Hall (Caballero St.)',
         'lat': 10.2445,
@@ -67,22 +41,28 @@ POBLACION_LANDMARKS = [
         'zone': 'Poblacion Ward 1'
     },
     {
-        'name': 'Poblacion Ward 2 Barangay Hall (Ward 2-Tulay Rd)',
-        'lat': 10.2430,
-        'lng': 123.7940,
-        'zone': 'Poblacion Ward 2'
+        'name': 'Minglanilla Public Market (Ward 1 Sector)',
+        'lat': 10.2440,
+        'lng': 123.7972,
+        'zone': 'Poblacion Ward 1'
     },
     {
-        'name': 'Poblacion Ward 3 Barangay Hall (Villordon St.)',
-        'lat': 10.2461,
-        'lng': 123.7963,
-        'zone': 'Poblacion Ward 3'
+        'name': 'Caballero Street Commercial & Residential Zone',
+        'lat': 10.2452,
+        'lng': 123.7988,
+        'zone': 'Poblacion Ward 1'
     },
     {
-        'name': 'Poblacion Ward 4 Barangay Hall',
-        'lat': 10.2466,
-        'lng': 123.7941,
-        'zone': 'Poblacion Ward 4'
+        'name': 'Ward 1 National Highway Junction',
+        'lat': 10.2428,
+        'lng': 123.7985,
+        'zone': 'Poblacion Ward 1'
+    },
+    {
+        'name': 'Poblacion Ward 1 Lower Coastal Purok',
+        'lat': 10.2418,
+        'lng': 123.8002,
+        'zone': 'Poblacion Ward 1'
     }
 ]
 
@@ -90,8 +70,8 @@ POBLACION_LANDMARKS = [
 def is_point_in_poblacion(lat: float, lng: float) -> bool:
     """
     Validates whether given (lat, lng) coordinates reside inside
-    the defined Poblacion, Minglanilla boundary polygon using the
-    standard ray-casting point-in-polygon algorithm.
+    the defined Barangay Poblacion Ward 1, Minglanilla boundary polygon
+    using the standard ray-casting point-in-polygon algorithm.
     """
     try:
         lat = float(lat)
@@ -135,8 +115,8 @@ def validate_coordinates(lat, lng):
 
     if not is_point_in_poblacion(lat_f, lng_f):
         return False, (
-            "The selected location is outside the authorized service area. "
-            "Linis-Link exclusively serves Barangay Poblacion (Wards 1–4), Minglanilla, Cebu. "
+            "The selected location is outside the authorized barangay service area. "
+            "LinisLink exclusively serves Barangay Poblacion Ward 1, Minglanilla, Cebu. "
             "Please select a location within the highlighted green boundary on the map."
         )
 
@@ -145,14 +125,14 @@ def validate_coordinates(lat, lng):
 
 def get_nearest_landmark_label(lat: float, lng: float) -> str:
     """
-    Returns a human-readable location label in Barangay Poblacion, Minglanilla
+    Returns a human-readable location label in Barangay Poblacion Ward 1, Minglanilla
     based on the nearest reference landmark to the pinpointed (lat, lng).
     """
     try:
         lat_f = float(lat)
         lng_f = float(lng)
     except (ValueError, TypeError):
-        return "Barangay Poblacion, Minglanilla, Cebu"
+        return "Barangay Poblacion Ward 1, Minglanilla, Cebu"
 
     nearest = None
     min_dist_sq = float('inf')
@@ -166,26 +146,25 @@ def get_nearest_landmark_label(lat: float, lng: float) -> str:
 
     if nearest:
         return f"Near {nearest['name']}, {nearest['zone']}, Minglanilla"
-    return f"Poblacion, Minglanilla ({lat_f:.5f}, {lng_f:.5f})"
+    return f"Barangay Poblacion Ward 1, Minglanilla ({lat_f:.5f}, {lng_f:.5f})"
 
 
 def get_poblacion_geojson():
     """
-    Returns GeoJSON FeatureCollection representation of the service boundary
-    for Leaflet frontend rendering.
+    Returns GeoJSON FeatureCollection representation of the Barangay Poblacion Ward 1
+    service boundary for Leaflet frontend rendering.
     """
-    # GeoJSON expects coordinates as [longitude, latitude]
     coordinates = [[lng, lat] for lat, lng in POBLACION_POLYGON]
-    
+
     return {
         "type": "FeatureCollection",
         "features": [
             {
                 "type": "Feature",
                 "properties": {
-                    "name": "Barangay Poblacion, Minglanilla, Cebu",
-                    "wards": "Wards 1, 2, 3, and 4",
-                    "status": "Designated Service Boundary (Approximate until LGU verification)",
+                    "name": "Barangay Poblacion Ward 1, Minglanilla, Cebu",
+                    "wards": "Poblacion Ward 1 Only",
+                    "status": "Designated Barangay Service Boundary (Approximate until LGU verification)",
                     "municipality": "Minglanilla",
                     "province": "Cebu",
                     "country": "Philippines"

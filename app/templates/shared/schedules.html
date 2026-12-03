@@ -1,49 +1,78 @@
 {% extends "shared/base.html" %}
-{% block title %}Collection Schedule — LinisLink Minglanilla{% endblock %}
+{% block title %}Weekly Collection Schedules &amp; SMS Reminders — LinisLink Poblacion Ward 1{% endblock %}
 
 {% block content %}
 <div class="row g-4">
-    <div class="col-lg-8">
-        <div class="linis-card p-4">
+    <div class="{% if current_user.is_authenticated and current_user.is_admin %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="linis-card p-4 mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
                 <div>
                     <div class="eyebrow-badge mb-1">
-                        <i class="bi bi-calendar-check-fill"></i>
-                        <span>Regular Scheduled Collection &bull; Minglanilla</span>
+                        <i class="bi bi-calendar-week-fill"></i>
+                        <span>
+                            {% if current_user.is_authenticated and current_user.is_resident %}
+                                Barangay Poblacion Ward 1 Collection Schedule
+                            {% elif current_user.is_authenticated and current_user.is_personnel %}
+                                Assigned Poblacion Ward 1 Collection Schedules
+                            {% else %}
+                                Barangay Poblacion Ward 1 &bull; Weekly Schedules &amp; SMS
+                            {% endif %}
+                        </span>
                     </div>
-                    <h2 class="h4 fw-bold mb-1">Waste Collection Schedule Management</h2>
+                    <h2 class="h4 fw-bold mb-1">Weekly Waste Collection Schedules</h2>
                     <p class="text-secondary small mb-0">
-                        Predetermined barangay collection schedules classified by area and waste type (RA 9003).
+                        {% if current_user.is_authenticated and current_user.is_resident %}
+                            Showing recurring weekly and scheduled pickups for <strong>Barangay Poblacion Ward 1</strong>.
+                        {% elif current_user.is_authenticated and current_user.is_personnel %}
+                            View your assigned Poblacion Ward 1 weekly collection routes and update statuses after pickup.
+                        {% else %}
+                            Set up weekly recurring garbage collection schedules for <strong>Barangay Poblacion Ward 1</strong> and notify verified residents &amp; collectors via SMS.
+                        {% endif %}
                     </p>
                 </div>
-                <span class="badge-on-schedule">{{ schedules|length }} Active Schedules</span>
+                <span class="badge-on-schedule">{{ schedules|length }} Active Schedule(s)</span>
             </div>
 
             <div class="table-responsive">
                 <table class="linis-schedule-table">
                     <thead>
                         <tr>
-                            <th>Area / Barangay Zone</th>
+                            <th>Barangay &amp; Zone</th>
                             <th>Waste Type</th>
-                            <th>Collection Day &amp; Time</th>
-                            <th>Assigned Crew</th>
+                            <th>Schedule Day(s) &amp; Time</th>
+                            <th>Assigned Collector</th>
                             <th>Status</th>
                             {% if current_user.is_authenticated and (current_user.is_admin or current_user.is_personnel) %}
-                            <th class="text-end">Update</th>
+                            <th class="text-end">Actions</th>
                             {% endif %}
                         </tr>
                     </thead>
                     <tbody>
                         {% for s in schedules %}
-                        <tr>
-                            <td class="fw-bold text-dark">
-                                <i class="bi bi-geo-alt-fill text-success me-1"></i>{{ s.area_name }}
+                        {% set is_my_bgy = current_user.is_authenticated and current_user.is_resident and (s.barangay == current_user.barangay) %}
+                        {% set is_my_route = current_user.is_authenticated and current_user.is_personnel and (s.assigned_personnel == current_user.full_name) %}
+                        <tr {% if is_my_bgy or is_my_route %}style="background-color: #f0fdf4;"{% endif %}>
+                            <td>
+                                <div class="fw-bold text-dark">
+                                    <i class="bi bi-geo-alt-fill text-success me-1"></i>Barangay {{ s.barangay }}
+                                    {% if is_my_bgy %}
+                                        <span class="badge bg-success ms-1">Your Barangay</span>
+                                    {% elif is_my_route %}
+                                        <span class="badge bg-primary ms-1">Assigned to You</span>
+                                    {% endif %}
+                                </div>
+                                <div class="small text-secondary">{{ s.area_name }}</div>
                             </td>
                             <td>
                                 <span class="badge bg-light text-dark border">{{ s.waste_type }}</span>
                             </td>
                             <td>
-                                <div class="fw-semibold">{{ s.collection_day }}</div>
+                                <div class="fw-semibold d-flex align-items-center flex-wrap gap-1">
+                                    <span>{{ s.collection_day }}</span>
+                                    {% if s.is_weekly %}
+                                        <span class="badge bg-success-subtle text-success border" style="font-size: 0.68rem;">Weekly</span>
+                                    {% endif %}
+                                </div>
                                 <div class="small text-secondary">{{ s.collection_time }}</div>
                             </td>
                             <td>
@@ -55,38 +84,249 @@
                             </td>
                             {% if current_user.is_authenticated and (current_user.is_admin or current_user.is_personnel) %}
                             <td class="text-end">
-                                <form action="{{ url_for('main.update_schedule_status', schedule_id=s.id) }}" method="POST" class="d-inline-flex gap-1">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <select name="status" class="form-select form-select-sm" style="width: 130px;" onchange="this.form.submit()">
-                                        <option value="On Schedule" {% if s.status == 'On Schedule' %}selected{% endif %}>On Schedule</option>
-                                        <option value="In Progress" {% if s.status == 'In Progress' %}selected{% endif %}>In Progress</option>
-                                        <option value="Completed" {% if s.status == 'Completed' %}selected{% endif %}>Completed</option>
-                                        <option value="Delayed" {% if s.status == 'Delayed' %}selected{% endif %}>Delayed</option>
-                                    </select>
-                                </form>
+                                <div class="d-inline-flex flex-wrap gap-1 justify-content-end align-items-center">
+                                    <form action="{{ url_for('main.update_schedule_status', schedule_id=s.id) }}" method="POST" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="status" class="form-select form-select-sm" style="width: 122px;" onchange="this.form.submit()">
+                                            <option value="On Schedule" {% if s.status == 'On Schedule' %}selected{% endif %}>On Schedule</option>
+                                            <option value="In Progress" {% if s.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                            <option value="Completed" {% if s.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                            <option value="Delayed" {% if s.status == 'Delayed' %}selected{% endif %}>Delayed</option>
+                                        </select>
+                                    </form>
+                                    {% if current_user.is_admin %}
+                                    <form action="{{ url_for('main.send_schedule_sms', schedule_id=s.id) }}" method="POST" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-xs btn-brand" title="Send SMS Reminder to verified residents in Barangay {{ s.barangay }}">
+                                            <i class="bi bi-chat-dots-fill me-1"></i>Send SMS
+                                        </button>
+                                    </form>
+                                    <button type="button"
+                                            class="btn btn-xs btn-outline-secondary"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editScheduleModal{{ s.id }}"
+                                            title="Edit schedule">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <form action="{{ url_for('main.delete_schedule', schedule_id=s.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Remove this collection schedule?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-xs btn-outline-danger" title="Delete schedule">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
                             </td>
                             {% endif %}
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-secondary">
+                                No collection schedules set for Barangay Poblacion Ward 1 yet.
+                                {% if current_user.is_authenticated and current_user.is_admin %}
+                                    Use the <strong>Quick Weekly Setup</strong> or form on the right to create your weekly schedule.
+                                {% endif %}
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
+
+        {% if current_user.is_authenticated and current_user.is_admin %}
+            {% for s in schedules %}
+            <div class="modal fade" id="editScheduleModal{{ s.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <form action="{{ url_for('main.edit_schedule', schedule_id=s.id) }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="barangay" value="{{ s.barangay }}">
+                            <div class="modal-header">
+                                <h5 class="modal-title fw-bold">Edit Schedule — {{ s.waste_type }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Zone / Street Description</label>
+                                    <input type="text" name="area_name" class="form-control form-control-sm" value="{{ s.area_name }}" required>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold">Waste Type</label>
+                                        <select name="waste_type" class="form-select form-select-sm">
+                                            {% for wt in ['Residual Waste', 'Biodegradable', 'Recyclable', 'Special Waste'] %}
+                                            <option value="{{ wt }}" {% if s.waste_type == wt %}selected{% endif %}>{{ wt }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold">Status</label>
+                                        <select name="status" class="form-select form-select-sm">
+                                            {% for st in ['On Schedule', 'In Progress', 'Completed', 'Delayed'] %}
+                                            <option value="{{ st }}" {% if s.status == st %}selected{% endif %}>{{ st }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold d-block">Weekly Day(s)</label>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% set rec = s.recurrence_days or s.collection_day or '' %}
+                                        {% for day_name in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
+                                        <input type="checkbox" class="btn-check" name="weekly_days" value="{{ day_name }}" id="editDay{{ s.id }}_{{ day_name }}" {% if day_name in rec %}checked{% endif %}>
+                                        <label class="btn btn-outline-success btn-xs" for="editDay{{ s.id }}_{{ day_name }}">{{ day_name[:3] }}</label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-7">
+                                        <label class="form-label small fw-bold">Display Day / Date (if not weekly)</label>
+                                        <input type="text" name="collection_day" class="form-control form-control-sm" value="{{ s.collection_day }}">
+                                    </div>
+                                    <div class="col-5">
+                                        <label class="form-label small fw-bold">Collection Time</label>
+                                        <input type="text" name="collection_time" class="form-control form-control-sm" value="{{ s.collection_time }}" required>
+                                    </div>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold">Assigned Collector</label>
+                                        <select name="assigned_personnel" class="form-select form-select-sm">
+                                            {% for p in personnel_list %}
+                                            <option value="{{ p.full_name }}" {% if s.assigned_personnel == p.full_name %}selected{% endif %}>{{ p.full_name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold">Vehicle</label>
+                                        <input type="text" name="vehicle_unit" class="form-control form-control-sm" value="{{ s.vehicle_unit }}">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-sm btn-brand fw-bold">Save Changes &amp; Notify via SMS</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if sms_logs %}
+        <div class="linis-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <div>
+                    <h3 class="h6 fw-bold mb-0">
+                        <i class="bi bi-chat-left-text-fill text-success me-2"></i>SMS Waste Collection Notifications Log
+                    </h3>
+                    <div class="small text-secondary">
+                        Sent only to verified Philippine mobile numbers in Barangay Poblacion Ward 1 &bull; Duplicate reminders per schedule are prevented
+                    </div>
+                </div>
+                {% if gateway_configured %}
+                    <span class="badge-on-schedule"><i class="bi bi-check-circle me-1"></i>SMS Gateway Active</span>
+                {% else %}
+                    <span class="badge badge-status-pending"><i class="bi bi-exclamation-triangle me-1"></i>Gateway Not Configured (.env)</span>
+                {% endif %}
+            </div>
+            <div class="vstack gap-2">
+                {% for log in sms_logs %}
+                <div class="p-3 rounded-3 bg-light border small">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                        <div>
+                            <strong class="text-dark">{{ log.user.full_name if log.user else 'Resident' }}</strong>
+                            <span class="font-monospace text-secondary ms-1">({{ log.phone_number }})</span>
+                            {% if log.user %}
+                                <span class="badge bg-white text-dark border ms-1">Barangay {{ log.user.barangay }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if log.delivery_status in ('sent', 'api_accepted') %}
+                                <span class="badge-on-schedule">{{ 'SMS Sent' if log.delivery_status == 'sent' else 'API Accepted' }}</span>
+                            {% else %}
+                                <span class="badge badge-status-pending" title="{{ log.provider_response }}">{{ log.delivery_status }}</span>
+                            {% endif %}
+                            <span class="text-secondary" style="font-size: 0.72rem;">{{ log.created_at | format_datetime }}</span>
+                        </div>
+                    </div>
+                    <div class="text-dark font-monospace p-2 bg-white rounded border mt-1" style="font-size: 0.78rem;">
+                        {{ log.message_body }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
     </div>
 
+    {% if current_user.is_authenticated and current_user.is_admin %}
     <div class="col-lg-4">
+        <!-- Quick 1-Click Standard Weekly Plan for Poblacion Ward 1 -->
+        <div class="linis-card p-4 mb-3 border-success" style="background: #f0fdf4;">
+            <h3 class="h6 fw-bold mb-2 pb-2 border-bottom border-success-subtle">
+                <i class="bi bi-lightning-charge-fill text-success me-1"></i>Quick Weekly Setup (Poblacion Ward 1)
+            </h3>
+            <p class="small text-secondary mb-2">
+                Automatically populate the full weekly Barangay Poblacion Ward 1 garbage collection routine:
+            </p>
+            <ul class="small text-dark ps-3 mb-3">
+                <li><strong>Mon &amp; Thu (6:30 AM):</strong> Biodegradable</li>
+                <li><strong>Tue &amp; Fri (7:00 AM):</strong> Residual Waste</li>
+                <li><strong>Wednesday (7:30 AM):</strong> Recyclable (MRF)</li>
+                <li><strong>Saturday (6:00 AM):</strong> Special / Clean-Up</li>
+            </ul>
+            <form action="{{ url_for('main.setup_weekly_ward1') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-2 mb-2">
+                    <div class="col-7">
+                        <select name="assigned_personnel" class="form-select form-select-sm">
+                            {% for p in personnel_list %}
+                            <option value="{{ p.full_name }}">{{ p.full_name }}</option>
+                            {% else %}
+                            <option value="Danilo Santos">Danilo Santos</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <input type="text" name="vehicle_unit" class="form-control form-control-sm" value="Truck MGL-01">
+                    </div>
+                </div>
+                <div class="form-check mb-2 small">
+                    <input class="form-check-input" type="checkbox" name="send_sms_now" value="1" id="quickWeeklySmsCheck">
+                    <label class="form-check-label text-dark" for="quickWeeklySmsCheck">
+                        Send SMS reminders immediately after setup
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-brand btn-sm w-100 fw-bold">
+                    <i class="bi bi-calendar2-week-fill me-1"></i>Set Up Weekly Ward 1 Schedule
+                </button>
+            </form>
+        </div>
+
+        <!-- Custom Weekly or One-Time Schedule Creator -->
         <div class="linis-card p-4 mb-4">
             <h3 class="h6 fw-bold mb-2 pb-2 border-bottom">
-                <i class="bi bi-plus-circle-fill text-success me-1"></i>Publish Collection Schedule
+                <i class="bi bi-plus-circle-fill text-success me-1"></i>Create Custom Schedule &amp; SMS
             </h3>
             <p class="text-secondary small mb-3">
-                Add or update a regular waste collection schedule for a zone or street in Minglanilla.
+                Publish a weekly recurring or specific-date schedule for Barangay Poblacion Ward 1.
             </p>
             <form action="{{ url_for('main.schedules') }}" method="POST">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="mb-3">
-                    <label class="form-label small fw-bold">Area / Barangay Zone</label>
-                    <input type="text" name="area_name" class="form-control form-control-sm" placeholder="e.g. Poblacion Proper / Ward 1" required>
+                    <label class="form-label small fw-bold">Target Barangay</label>
+                    <select name="barangay" class="form-select form-select-sm" required>
+                        {% for val, label in barangay_choices %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Specific Zone / Street Description (Ward 1)</label>
+                    <input type="text" name="area_name" class="form-control form-control-sm" placeholder="e.g. Caballero St. / Public Market Perimeter" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-bold">Waste Type (RA 9003 Policy)</label>
@@ -97,42 +337,100 @@
                         <option value="Special Waste">Special Waste</option>
                     </select>
                 </div>
+
                 <div class="mb-3">
-                    <label class="form-label small fw-bold">Collection Day</label>
-                    <input type="text" name="collection_day" class="form-control form-control-sm" placeholder="e.g. Apr. 30, 2026 (Wed)" required>
+                    <label class="form-label small fw-bold d-block">Schedule Frequency</label>
+                    <div class="btn-group btn-group-sm w-100" role="group">
+                        <input type="radio" class="btn-check" name="schedule_type" id="schedTypeWeekly" value="weekly" checked>
+                        <label class="btn btn-outline-success fw-semibold" for="schedTypeWeekly">Weekly Recurring</label>
+                        <input type="radio" class="btn-check" name="schedule_type" id="schedTypeOnce" value="once">
+                        <label class="btn btn-outline-secondary fw-semibold" for="schedTypeOnce">Specific Date</label>
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label small fw-bold">Collection Window</label>
-                    <input type="text" name="collection_time" class="form-control form-control-sm" value="06:00 AM - 09:00 AM">
+
+                <div class="mb-3" id="weeklyDaysGroup">
+                    <label class="form-label small fw-bold d-block">Select Weekly Collection Day(s)</label>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for day_name in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
+                        <input type="checkbox" class="btn-check" name="weekly_days" value="{{ day_name }}" id="wkDay_{{ day_name }}" {% if day_name in ['Monday', 'Thursday'] %}checked{% endif %}>
+                        <label class="btn btn-outline-success btn-xs" for="wkDay_{{ day_name }}">{{ day_name[:3] }}</label>
+                        {% endfor %}
+                    </div>
                 </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-7" id="specificDateGroup" style="display: none;">
+                        <label class="form-label small fw-bold">Collection Date</label>
+                        <input type="text" name="collection_day" id="collectionDayInput" class="form-control form-control-sm" placeholder="e.g. December 5, 2026">
+                    </div>
+                    <div class="col-12" id="collectionTimeCol">
+                        <label class="form-label small fw-bold">Collection Time</label>
+                        <input type="text" name="collection_time" class="form-control form-control-sm" value="7:00 AM" required>
+                    </div>
+                </div>
+
                 <div class="row g-2 mb-3">
                     <div class="col-6">
-                        <label class="form-label small fw-bold">Assigned Personnel</label>
-                        <input type="text" name="assigned_personnel" class="form-control form-control-sm" value="Danilo Santos">
+                        <label class="form-label small fw-bold">Assigned Collector</label>
+                        <select name="assigned_personnel" class="form-select form-select-sm">
+                            {% for p in personnel_list %}
+                            <option value="{{ p.full_name }}">{{ p.full_name }}</option>
+                            {% else %}
+                            <option value="Danilo Santos">Danilo Santos</option>
+                            {% endfor %}
+                        </select>
                     </div>
                     <div class="col-6">
-                        <label class="form-label small fw-bold">Collection Vehicle</label>
+                        <label class="form-label small fw-bold">Vehicle</label>
                         <input type="text" name="vehicle_unit" class="form-control form-control-sm" value="Truck MGL-01">
                     </div>
                 </div>
+                <div class="form-check mb-3 p-2 ps-4 rounded bg-light border">
+                    <input class="form-check-input ms-0 me-2" type="checkbox" name="send_sms_now" value="1" id="sendSmsCheck" checked>
+                    <label class="form-check-label small fw-semibold text-dark" for="sendSmsCheck">
+                        Automatically send SMS reminder to verified residents in Poblacion Ward 1
+                    </label>
+                </div>
                 <button type="submit" class="btn btn-brand w-100">
-                    <i class="bi bi-calendar-plus me-1"></i>Save Schedule
+                    <i class="bi bi-calendar-plus me-1"></i>Publish Collection Schedule
                 </button>
             </form>
         </div>
-
-        <div class="linis-card p-4">
-            <h3 class="h6 fw-bold mb-2">Regular vs. On-Demand Collection</h3>
-            <p class="small text-secondary mb-2">
-                <strong>1. Regular Scheduled Collection:</strong> Conducted according to the predetermined schedule above. Residents do not need to submit a separate request for regular pickup.
-            </p>
-            <p class="small text-secondary mb-3">
-                <strong>2. On-Demand Pinpoint Report:</strong> If a public bin is full, overflowing, or uncollected, residents pinpoint the exact location on the LinisLink GIS map.
-            </p>
-            <a href="{{ url_for('resident.new_report') if (current_user.is_authenticated and current_user.is_resident) else url_for('auth.demo_login', role='resident') }}" class="btn btn-outline-success btn-sm w-100">
-                <i class="bi bi-geo-alt-fill me-1"></i>Pinpoint Full Bin on Map
-            </a>
-        </div>
     </div>
+    {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var rWeekly = document.getElementById('schedTypeWeekly');
+    var rOnce = document.getElementById('schedTypeOnce');
+    var weeklyGroup = document.getElementById('weeklyDaysGroup');
+    var dateGroup = document.getElementById('specificDateGroup');
+    var timeCol = document.getElementById('collectionTimeCol');
+    var dayInput = document.getElementById('collectionDayInput');
+
+    function syncFreqUI() {
+        if (!rWeekly || !rOnce) return;
+        if (rWeekly.checked) {
+            if (weeklyGroup) weeklyGroup.style.display = 'block';
+            if (dateGroup) dateGroup.style.display = 'none';
+            if (timeCol) timeCol.className = 'col-12';
+            if (dayInput) dayInput.required = false;
+        } else {
+            if (weeklyGroup) weeklyGroup.style.display = 'none';
+            if (dateGroup) dateGroup.style.display = 'block';
+            if (timeCol) timeCol.className = 'col-5';
+            if (dayInput) dayInput.required = true;
+        }
+    }
+
+    if (rWeekly && rOnce) {
+        rWeekly.addEventListener('change', syncFreqUI);
+        rOnce.addEventListener('change', syncFreqUI);
+        syncFreqUI();
+    }
+});
+</script>
 {% endblock %}

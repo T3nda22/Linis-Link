@@ -27,30 +27,47 @@ class Config:
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10 MB max file size
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
     
-    # Service Area Information - Exclusively Poblacion, Minglanilla, Cebu, Philippines
-    SERVICE_AREA_NAME = "Barangay Poblacion, Minglanilla, Cebu"
+    # Service Area Information - Exclusively Barangay Poblacion Ward 1, Minglanilla, Cebu, Philippines
+    SERVICE_AREA_NAME = "Barangay Poblacion Ward 1, Minglanilla, Cebu"
     MUNICIPALITY = "Minglanilla"
     PROVINCE = "Cebu"
     COUNTRY = "Philippines"
     
-    # Map Default Center (Minglanilla Poblacion Town Plaza / Municipal Hall area)
-    DEFAULT_MAP_LAT = 10.2450
-    DEFAULT_MAP_LNG = 123.7960
-    DEFAULT_MAP_ZOOM = 16
+    # Map Default Center (Poblacion Ward 1 Barangay Hall / Caballero St. area)
+    DEFAULT_MAP_LAT = 10.2445
+    DEFAULT_MAP_LNG = 123.7980
+    DEFAULT_MAP_ZOOM = 17
+
+    # Official Mocean & Semaphore SMS Gateway Configuration
+    SMS_PROVIDER = os.environ.get('SMS_PROVIDER', 'mocean')
+    MOCEAN_API_TOKEN = os.environ.get('MOCEAN_API_TOKEN', '')
+    SMS_API_KEY = os.environ.get('SMS_API_KEY', '')
+    SMS_SENDER_NAME = os.environ.get('SMS_SENDER_NAME', 'LINISLINK')
+
+    # OTP Security Policy
+    OTP_EXPIRY_MINUTES = 5
+    OTP_RESEND_COOLDOWN_SECONDS = 60
+    OTP_MAX_ATTEMPTS = 5
+    ALLOW_DEV_TEST_OTP = False
 
 
 class DevelopmentConfig(Config):
     DEBUG = True
+    ALLOW_DEV_TEST_OTP = True
 
 
 class ProductionConfig(Config):
     DEBUG = False
+    ALLOW_DEV_TEST_OTP = False
 
 
 class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
     WTF_CSRF_ENABLED = False
+    ALLOW_DEV_TEST_OTP = True
+    MOCEAN_API_TOKEN = 'YOUR_MOCEAN_API_TOKEN'
+    SMS_API_KEY = 'YOUR_NEW_SEMAPHORE_API_KEY'
 
 
 config_by_name = {

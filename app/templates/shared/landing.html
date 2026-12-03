@@ -86,7 +86,7 @@
                         <span>View Full Map</span> <i class="bi bi-arrow-right"></i>
                     </a>
                 {% else %}
-                    <a href="{{ url_for('auth.demo_login', role='admin') }}" class="btn-view-pill">
+                    <a href="{{ url_for('auth.login') }}" class="btn-view-pill">
                         <span>View Full Map</span> <i class="bi bi-arrow-right"></i>
                     </a>
                 {% endif %}
@@ -109,8 +109,10 @@
                     <a href="{{ url_for('admin.reports') }}" class="link-view-all">View All <i class="bi bi-arrow-right"></i></a>
                 {% elif current_user.is_authenticated and current_user.is_personnel %}
                     <a href="{{ url_for('personnel.tasks') }}" class="link-view-all">View All <i class="bi bi-arrow-right"></i></a>
+                {% elif current_user.is_authenticated and current_user.is_resident %}
+                    <a href="{{ url_for('resident.my_reports') }}" class="link-view-all">View All <i class="bi bi-arrow-right"></i></a>
                 {% else %}
-                    <a href="{{ url_for('auth.demo_login', role='admin') }}" class="link-view-all">View All <i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ url_for('auth.login') }}" class="link-view-all">View All <i class="bi bi-arrow-right"></i></a>
                 {% endif %}
             </div>
 
@@ -123,7 +125,7 @@
                     {% elif current_user.is_authenticated and current_user.is_resident %}
                         {% set item_link = url_for('resident.track_report', report_id=r.id) %}
                     {% else %}
-                        {% set item_link = url_for('auth.demo_login', role='personnel') %}
+                        {% set item_link = url_for('auth.login') %}
                     {% endif %}
                     <a href="{{ item_link }}" class="linis-recent-item">
                         {% if r.photo_reference %}
