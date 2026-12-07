@@ -1008,7 +1008,8 @@ def sendAnnouncement(title: str, content: str, target_barangay: str = 'Poblacion
         if places_match(r.barangay, target_place)
     ]
 
-    recent_cutoff = datetime.utcnow() - timedelta(minutes=15)
+    from app.models import utcnow
+    recent_cutoff = utcnow() - timedelta(minutes=15)
     sent_count = 0
     skipped_count = 0
     failed_count = 0

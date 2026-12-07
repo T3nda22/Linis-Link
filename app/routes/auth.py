@@ -3,7 +3,7 @@ import secrets
 from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app, session, abort
 from flask_login import login_user, logout_user, login_required, current_user
-from app.models import db, User
+from app.models import db, User, utcnow
 from app.forms import (
     LoginForm,
     ResidentRegistrationForm,
@@ -195,7 +195,7 @@ def verify_otp():
     form = OtpVerificationForm()
     if form.validate_on_submit():
         entered_code = form.otp_code.data.strip()
-        now = datetime.utcnow()
+        now = utcnow()
 
         if current_user.otp_failed_attempts >= max_attempts:
             flash(
@@ -365,7 +365,7 @@ def reset_password():
 
     if form.validate_on_submit():
         entered_code = form.otp_code.data.strip()
-        now = datetime.utcnow()
+        now = utcnow()
 
         if (user.otp_failed_attempts or 0) >= max_attempts:
             flash('Maximum OTP attempts exceeded. Please request a new recovery OTP.', 'danger')

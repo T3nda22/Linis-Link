@@ -7,7 +7,7 @@ from flask_login import current_user, login_required
 from app.models import (
     db, User, WasteReport, CollectionSchedule, CollectionZone,
     CollectionActivity, Announcement, ReportStatusHistory,
-    SmsNotificationLog, Notification,
+    SmsNotificationLog, Notification, utcnow,
     OUTSTANDING_REPORT_STATUSES, ADDRESSED_REPORT_STATUSES, REJECTED_REPORT_STATUSES
 )
 from app.forms import UpdatePhoneForm, ChangePasswordForm, MINGLANILLA_BARANGAYS
@@ -392,7 +392,7 @@ def record_collection_activity():
 @operations_required
 def send_schedule_sms(schedule_id):
     """Officer / Admin action to trigger SMS reminders to verified residents in the schedule's barangay."""
-    sched = CollectionSchedule.query.get_or_404(schedule_id)
+    sched = db.get_or_404(CollectionSchedule, schedule_id)
     summary = dispatch_schedule_sms_reminders(sched)
 
     if summary['sent_count'] > 0:
@@ -434,7 +434,7 @@ def update_schedule_status(schedule_id):
         flash('Access denied. Only officers, administrators, and garbage collectors can update schedule statuses.', 'danger')
         return redirect(url_for('main.schedules'))
 
-    sched = CollectionSchedule.query.get_or_404(schedule_id)
+    sched = db.get_or_404(CollectionSchedule, schedule_id)
     new_status = request.form.get('status', sched.status).strip()
     if new_status not in VALID_SCHEDULE_STATUSES:
         flash('Invalid collection status selected.', 'danger')
@@ -503,7 +503,7 @@ def update_schedule_status(schedule_id):
 @operations_required
 def edit_schedule(schedule_id):
     """Officer / Admin route to edit a collection schedule and notify verified residents via SMS."""
-    sched = CollectionSchedule.query.get_or_404(schedule_id)
+    sched = db.get_or_404(CollectionSchedule, schedule_id)
     sched.barangay = request.form.get('barangay', sched.barangay).strip() or sched.barangay
     sched.area_name = request.form.get('area_name', sched.area_name).strip() or sched.area_name
     sched.waste_type = request.form.get('waste_type', sched.waste_type).strip() or sched.waste_type
@@ -553,7 +553,7 @@ def edit_schedule(schedule_id):
 @operations_required
 def delete_schedule(schedule_id):
     """Officer / Admin route to delete a collection schedule safely while keeping audit/activity history."""
-    sched = CollectionSchedule.query.get_or_404(schedule_id)
+    sched = db.get_or_404(CollectionSchedule, schedule_id)
     SmsNotificationLog.query.filter_by(schedule_id=sched.id).update({'schedule_id': None})
     CollectionActivity.query.filter_by(schedule_id=sched.id).update({'schedule_id': None})
     label = f"{sched.area_name} — {sched.collection_day}"
@@ -739,7 +739,7 @@ def announcements():
 @operations_required
 def delete_announcement(announcement_id):
     """Allows Officer / Admin to delete an outdated announcement."""
-    ann = Announcement.query.get_or_404(announcement_id)
+    ann = db.get_or_404(Announcement, announcement_id)
     title = ann.title
     log_user_activity(
         'announcement_delete',
@@ -774,7 +774,7 @@ def _parse_analytics_date_filters():
             end_str = ''
 
     if not start_dt and not end_dt:
-        now = datetime.utcnow()
+        now = utcnow()
         if period == 'daily':
             start_dt = datetime(now.year, now.month, now.day)
         elif period == 'weekly':

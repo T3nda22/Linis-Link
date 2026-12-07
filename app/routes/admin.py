@@ -3,7 +3,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from app.models import (
     db, User, WasteReport, ReportStatusHistory, CollectionSchedule,
-    CollectionActivity, SmsNotificationLog, Announcement, UserActivityLog,
+    CollectionActivity, SmsNotificationLog, Announcement, UserActivityLog, utcnow,
     OUTSTANDING_REPORT_STATUSES, ADDRESSED_REPORT_STATUSES, REJECTED_REPORT_STATUSES
 )
 from app.forms import CreatePersonnelForm, MINGLANILLA_BARANGAYS
@@ -245,7 +245,7 @@ def reports():
 @operations_required
 def report_detail(report_id):
     """Detailed review, assignment, and monitoring view for Officers & Administrators."""
-    report = WasteReport.query.get_or_404(report_id)
+    report = db.get_or_404(WasteReport, report_id)
     personnel_list = User.query.filter_by(role='personnel', account_status='active').all()
     return render_template('admin/report_detail.html', report=report, personnel_list=personnel_list)
 
@@ -258,7 +258,7 @@ def update_report_status(report_id):
     Officer / Administrator review, verification, approval/rejection, and collector assignment.
     Properly separates `assigned_to_user_id` from `resolved_by_user_id` and notifies the assigned collector.
     """
-    report = WasteReport.query.get_or_404(report_id)
+    report = db.get_or_404(WasteReport, report_id)
     requested_status = request.form.get('status', report.current_status).strip()
     if requested_status not in VALID_OFFICER_STATUSES:
         flash('Invalid report status selected.', 'danger')
@@ -285,7 +285,7 @@ def update_report_status(report_id):
     # Record reviewer metadata whenever an officer/admin reviews, approves, assigns, or rejects
     if new_status in ('Approved', 'Assigned', 'Rejected') or assigned_collector:
         report.reviewed_by_user_id = current_user.id
-        report.reviewed_at = datetime.utcnow()
+        report.reviewed_at = utcnow()
 
     # If rejecting, require or record rejection reason
     if new_status == 'Rejected':
@@ -300,7 +300,7 @@ def update_report_status(report_id):
         if report.assigned_to_user_id != assigned_collector.id:
             newly_assigned = True
         report.assigned_to_user_id = assigned_collector.id
-        report.assigned_at = datetime.utcnow()
+        report.assigned_at = utcnow()
         # Automatically advance Pending Review / Pending / Approved to Assigned when a collector is chosen
         if new_status in ('Submitted', 'Pending', 'Pending Review', 'Approved'):
             new_status = 'Assigned'
@@ -309,7 +309,7 @@ def update_report_status(report_id):
     if new_status in ADDRESSED_REPORT_STATUSES:
         if not report.resolved_by_user_id:
             report.resolved_by_user_id = report.assigned_to_user_id or current_user.id
-        report.resolved_timestamp = datetime.utcnow()
+        report.resolved_timestamp = utcnow()
 
     if note:
         report.collection_notes = note
@@ -421,7 +421,7 @@ def update_user_role(user_id):
         flash('You cannot change your own System Administrator role.', 'warning')
         return redirect(url_for('admin.users'))
 
-    target_user = User.query.get_or_404(user_id)
+    target_user = db.get_or_404(User, user_id)
     new_role = (request.form.get('role') or '').strip().lower()
     if new_role not in ('resident', 'personnel', 'officer', 'admin'):
         flash('Invalid role specified.', 'danger')
@@ -449,7 +449,7 @@ def toggle_user_status(user_id):
         flash('You cannot deactivate your own administrative account.', 'warning')
         return redirect(url_for('admin.users'))
 
-    target_user = User.query.get_or_404(user_id)
+    target_user = db.get_or_404(User, user_id)
     if target_user.account_status == 'active':
         target_user.account_status = 'suspended'
         flash(f'Account for {target_user.full_name} has been suspended.', 'warning')
@@ -557,7 +557,7 @@ def sms_management():
             if not schedule_id:
                 flash('Please select a valid collection schedule.', 'danger')
                 return redirect(url_for('admin.sms_management'))
-            sched = CollectionSchedule.query.get_or_404(schedule_id)
+            sched = db.get_or_404(CollectionSchedule, schedule_id)
             res = sendScheduleReminder(sched)
             if res['sent_count'] > 0:
                 flash(
@@ -582,7 +582,7 @@ def sms_management():
             if not schedule_id:
                 flash('Please select a valid collection schedule.', 'danger')
                 return redirect(url_for('admin.sms_management'))
-            sched = CollectionSchedule.query.get_or_404(schedule_id)
+            sched = db.get_or_404(CollectionSchedule, schedule_id)
             res = sendScheduleUpdate(sched)
             if res['sent_count'] > 0:
                 flash(

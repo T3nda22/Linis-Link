@@ -1,10 +1,15 @@
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
 import secrets
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 
 db = SQLAlchemy()
+
+
+def utcnow():
+    """Naive UTC timestamp compatible with SQLite/MySQL without Python 3.14 deprecation warnings."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 OUTSTANDING_REPORT_STATUSES = (
     'Submitted', 'Pending', 'Pending Review', 'Approved', 'Assigned', 'In Progress'
@@ -43,7 +48,7 @@ class User(UserMixin, db.Model):
     assigned_area = db.Column(db.String(120), nullable=True)
     is_guest = db.Column(db.Boolean, nullable=False, default=False)
     account_status = db.Column(db.String(20), nullable=False, default='active')  # active, suspended
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     # Relationships
     reports = db.relationship(
@@ -95,7 +100,7 @@ class User(UserMixin, db.Model):
         Store a newly generated 6-digit OTP securely as a cryptographic hash,
         invalidate any previous OTP, reset failed attempts, and set expiration.
         """
-        now = datetime.utcnow()
+        now = utcnow()
         self.otp_code = None  # Never persist plaintext OTP in database
         self.otp_hash = generate_password_hash(str(code))
         self.otp_expires_at = now + timedelta(minutes=expiry_minutes)
@@ -123,7 +128,7 @@ class User(UserMixin, db.Model):
         """Return remaining cooldown seconds before a new OTP can be requested."""
         if not self.otp_last_sent_at:
             return 0
-        elapsed = (datetime.utcnow() - self.otp_last_sent_at).total_seconds()
+        elapsed = (utcnow() - self.otp_last_sent_at).total_seconds()
         remaining = int(cooldown_seconds - elapsed)
         return max(0, remaining)
 
@@ -206,8 +211,8 @@ class WasteReport(db.Model):
     collection_notes = db.Column(db.Text, nullable=True)
     collection_proof_photo = db.Column(db.String(255), nullable=True)
 
-    submission_timestamp = db.Column(db.DateTime, default=datetime.utcnow, index=True)
-    last_updated_timestamp = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    submission_timestamp = db.Column(db.DateTime, default=utcnow, index=True)
+    last_updated_timestamp = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
     resident = db.relationship('User', back_populates='reports', foreign_keys=[resident_id])
@@ -225,7 +230,7 @@ class WasteReport(db.Model):
     @classmethod
     def generate_tracking_code(cls):
         """Generates a collision-checked unique report tracking code: LL-2026-XXXXXX."""
-        year = datetime.utcnow().year
+        year = utcnow().year
         for _ in range(10):
             suffix = secrets.token_hex(3).upper()
             code = f"LL-{year}-{suffix}"
@@ -345,7 +350,7 @@ class ReportStatusHistory(db.Model):
     previous_status = db.Column(db.String(30), nullable=False)
     new_status = db.Column(db.String(30), nullable=False)
     updated_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    timestamp = db.Column(db.DateTime, default=utcnow)
     note = db.Column(db.Text, nullable=True)
 
     report = db.relationship('WasteReport', back_populates='status_history', foreign_keys=[report_id])
@@ -365,7 +370,7 @@ class Notification(db.Model):
     title = db.Column(db.String(120), nullable=False)
     notification_message = db.Column(db.Text, nullable=False)
     read_status = db.Column(db.Boolean, default=False)
-    created_timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    created_timestamp = db.Column(db.DateTime, default=utcnow)
 
     recipient = db.relationship('User', back_populates='notifications', foreign_keys=[recipient_user_id])
     report = db.relationship('WasteReport', back_populates='notifications', foreign_keys=[related_report_id])
@@ -384,7 +389,7 @@ class CollectionZone(db.Model):
     streets_or_landmarks = db.Column(db.String(255), nullable=True)
     assigned_collector_name = db.Column(db.String(120), nullable=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     def __repr__(self):
         return f"<CollectionZone {self.zone_name} ({self.barangay})>"
@@ -410,7 +415,7 @@ class CollectionSchedule(db.Model):
     assigned_personnel = db.Column(db.String(120), nullable=True, default='Danilo Santos')
     vehicle_unit = db.Column(db.String(60), nullable=True, default='Truck MGL-01')
     status = db.Column(db.String(40), nullable=False, default='On Schedule')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     activities = db.relationship(
         'CollectionActivity',
@@ -443,7 +448,7 @@ class CollectionActivity(db.Model):
     disposal_destination = db.Column(db.String(140), nullable=True, default='Minglanilla Materials Recovery Facility (MRF)')
     notes = db.Column(db.Text, nullable=True)
     recorded_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    created_at = db.Column(db.DateTime, default=utcnow, index=True)
 
     schedule = db.relationship('CollectionSchedule', back_populates='activities', foreign_keys=[schedule_id])
     collector = db.relationship('User', foreign_keys=[collector_user_id])
@@ -468,7 +473,7 @@ class SmsNotificationLog(db.Model):
     delivery_status = db.Column(db.String(40), nullable=False, default='api_key_missing')
     semaphore_message_id = db.Column(db.String(64), nullable=True)
     provider_response = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     user = db.relationship('User', foreign_keys=[user_id])
     schedule = db.relationship('CollectionSchedule', foreign_keys=[schedule_id])
@@ -488,7 +493,7 @@ class Announcement(db.Model):
     content = db.Column(db.Text, nullable=False)
     event_date = db.Column(db.String(80), nullable=True)
     location = db.Column(db.String(140), nullable=True, default='Barangay Poblacion Ward 1, Minglanilla')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     def __repr__(self):
         return f"<Announcement {self.title}>"
@@ -507,7 +512,7 @@ class UserActivityLog(db.Model):
     target_id = db.Column(db.Integer, nullable=True)
     details = db.Column(db.Text, nullable=True)
     ip_address = db.Column(db.String(64), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    created_at = db.Column(db.DateTime, default=utcnow, index=True)
 
     user = db.relationship('User', back_populates='activity_logs', foreign_keys=[user_id])
 

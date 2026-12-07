@@ -299,7 +299,7 @@ const EcoStore = (function () {
             history: [],
             sms_logs: [],
             notifications: [],
-            currentUserId: 1
+            currentUserId: null
         };
     }
 
@@ -1269,8 +1269,8 @@ const EcoApp = (function () {
         }
 
         if (topbarEl) {
-            const greetingName = user ? (user.role === 'admin' ? 'Admin' : user.full_name.split(' ')[0]) : 'Admin';
-            const unreadCount = EcoStore.getNotificationsForUser(user ? user.id : null).filter(n => !n.is_read).length || 3;
+            const greetingName = user ? (user.role === 'admin' ? 'Admin' : user.full_name.split(' ')[0]) : 'Visitor';
+            const unreadCount = user ? EcoStore.getNotificationsForUser(user.id).filter(n => !n.is_read).length : 0;
 
             topbarEl.innerHTML = `
                 <div>
@@ -1291,7 +1291,7 @@ const EcoApp = (function () {
 
                     <a href="#/resident/notifications" class="linis-notif-btn" title="Notifications">
                         <i class="bi bi-bell-fill"></i>
-                        <span class="linis-notif-badge">${unreadCount}</span>
+                        ${unreadCount > 0 ? `<span class="linis-notif-badge">${unreadCount}</span>` : ''}
                     </a>
 
                     ${user ? `
@@ -1381,7 +1381,7 @@ const EcoApp = (function () {
                             <div class="linis-kpi-title">Total Reports</div>
                             <div class="linis-kpi-row">
                                 <div class="linis-kpi-num">${total_reports}</div>
-                                <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>12%</span>
+                                <span class="linis-kpi-trend up-green">Ward 1</span>
                             </div>
                         </div>
                     </div>
@@ -1396,7 +1396,7 @@ const EcoApp = (function () {
                             <div class="linis-kpi-title">Pending</div>
                             <div class="linis-kpi-row">
                                 <div class="linis-kpi-num">${pending_count}</div>
-                                <span class="linis-kpi-trend up-orange"><i class="bi bi-arrow-up-short"></i>5%</span>
+                                <span class="linis-kpi-trend up-orange">Active</span>
                             </div>
                         </div>
                     </div>
@@ -1411,7 +1411,7 @@ const EcoApp = (function () {
                             <div class="linis-kpi-title">In Progress</div>
                             <div class="linis-kpi-row">
                                 <div class="linis-kpi-num">${in_progress_count}</div>
-                                <span class="linis-kpi-trend up-blue"><i class="bi bi-arrow-up-short"></i>2%</span>
+                                <span class="linis-kpi-trend up-blue">En Route</span>
                             </div>
                         </div>
                     </div>
@@ -1426,7 +1426,7 @@ const EcoApp = (function () {
                             <div class="linis-kpi-title">Completed</div>
                             <div class="linis-kpi-row">
                                 <div class="linis-kpi-num">${completed_count}</div>
-                                <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>8%</span>
+                                <span class="linis-kpi-trend up-green">Resolved</span>
                             </div>
                         </div>
                     </div>
@@ -1904,7 +1904,7 @@ const EcoApp = (function () {
                         <div class="linis-kpi-circle green"><i class="bi bi-file-earmark-text-fill"></i></div>
                         <div class="linis-kpi-body">
                             <div class="linis-kpi-title">Total Reports</div>
-                            <div class="linis-kpi-row"><div class="linis-kpi-num">${total}</div><span class="linis-kpi-trend up-green">100%</span></div>
+                            <div class="linis-kpi-row"><div class="linis-kpi-num">${total}</div><span class="linis-kpi-trend up-green">${total > 0 ? 'Recorded' : 'No Data'}</span></div>
                         </div>
                     </div>
                 </div>
@@ -1942,7 +1942,7 @@ const EcoApp = (function () {
                     <div class="linis-card p-4 h-100">
                         <h3 class="h6 fw-bold mb-3 pb-2 border-bottom">Reported Concerns by Waste Category</h3>
                         <div class="vstack gap-3">
-                            ${Object.entries(catMap).map(([cat, cnt]) => {
+                            ${Object.keys(catMap).length === 0 ? '<div class="text-secondary small">No waste reports recorded yet.</div>' : Object.entries(catMap).map(([cat, cnt]) => {
                                 const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : 0;
                                 return `
                                     <div>

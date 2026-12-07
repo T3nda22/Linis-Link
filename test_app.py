@@ -21,6 +21,7 @@ Verifies:
 import io
 import os
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from datetime import datetime, timedelta
@@ -29,7 +30,7 @@ from PIL import Image
 from app import create_app
 from app.models import (
     db, User, WasteReport, CollectionSchedule, CollectionZone,
-    CollectionActivity, Announcement, SmsNotificationLog, Notification, UserActivityLog
+    CollectionActivity, Announcement, SmsNotificationLog, Notification, UserActivityLog, utcnow
 )
 from app.utils.geo import is_point_in_poblacion, POBLACION_LANDMARKS
 from app.utils.sms import (
@@ -48,8 +49,10 @@ from app.utils.sms import (
 
 class EcoTrackTestCase(unittest.TestCase):
     def setUp(self):
+        self._tmp_uploads = tempfile.TemporaryDirectory()
         self.app = create_app('testing')
         self.app.config['WTF_CSRF_ENABLED'] = False
+        self.app.config['UPLOAD_FOLDER'] = self._tmp_uploads.name
         self.client = self.app.test_client()
         self.app_context = self.app.app_context()
         self.app_context.push()
@@ -59,6 +62,7 @@ class EcoTrackTestCase(unittest.TestCase):
         db.session.remove()
         db.drop_all()
         self.app_context.pop()
+        self._tmp_uploads.cleanup()
 
     def _create_four_roles(self):
         admin = User(
@@ -183,11 +187,11 @@ class EcoTrackTestCase(unittest.TestCase):
         self.assertEqual(user.otp_failed_attempts, 5)
         self.assertIsNone(user.otp_hash)
 
-        user.otp_last_sent_at = datetime.utcnow() - timedelta(seconds=65)
+        user.otp_last_sent_at = utcnow() - timedelta(seconds=65)
         db.session.commit()
         sendOTP(user, enforce_cooldown=True)
         db.session.refresh(user)
-        user.otp_expires_at = datetime.utcnow() - timedelta(seconds=10)
+        user.otp_expires_at = utcnow() - timedelta(seconds=10)
         db.session.commit()
         exp_resp = self.client.post('/auth/verify-otp', data={'otp_code': '444792'}, follow_redirects=True)
         self.assertIn(b'expired', exp_resp.data)
@@ -468,6 +472,91 @@ class EcoTrackTestCase(unittest.TestCase):
             js_text = (root / js_rel).read_text(encoding='utf-8')
             self.assertNotIn('router.project-osrm.org', js_text, f'Out-of-scope OSRM routing found in {js_rel}')
             self.assertNotIn('startBinRoute', js_text, f'Out-of-scope startBinRoute found in {js_rel}')
+
+        # Data-integrity check: no hardcoded fake trend percentages or || 3 fallback in netlify_dist/js/app.js
+        netlify_js = (root / 'netlify_dist/js/app.js').read_text(encoding='utf-8')
+        for forbidden in ('>12%<', '>5%<', '>2%<', '>8%<', '|| 3', 'currentUserId: 1'):
+            self.assertNotIn(forbidden, netlify_js, f'Hardcoded/fake stat artifact "{forbidden}" found in netlify_dist/js/app.js')
+
+    def test_officer_review_gate_and_live_stats_api(self):
+        """
+        Verifies:
+        - GET /api/reports/stats enforces RBAC (401 anon, 403 resident/collector) and returns real DB counts (0 on empty DB)
+        - Collector cannot act on an unreviewed Pending Review report until Officer approves/assigns it
+        - Collector 2 cannot hijack a report assigned to Collector 1
+        - GET /api/reports-geojson?status=AssignedToMe filters to the assigned collector only
+        """
+        _, officer, col1, resident = self._create_four_roles()
+        col2 = User(
+            full_name='Collector Two', email='collector2@ecotrack.ph', username='col_2',
+            role='personnel', phone_number='+639171110099', barangay='Poblacion Ward 1', is_phone_verified=True
+        )
+        col2.set_password('Pass123!')
+        db.session.add(col2)
+        db.session.commit()
+
+        # 1. /api/reports/stats RBAC & empty-DB integrity
+        self.assertEqual(self.client.get('/api/reports/stats').status_code, 401)
+
+        self.client.post('/auth/login', data={'login_id': 'res_1', 'password': 'Pass123!'})
+        self.assertEqual(self.client.get('/api/reports/stats').status_code, 403)
+
+        # Resident submits a report (Pending Review)
+        self.client.post('/resident/report/new', data={
+            'title': 'Needs Officer Review',
+            'latitude': '10.2445',
+            'longitude': '123.7980'
+        }, follow_redirects=True)
+        report = WasteReport.query.first()
+        self.assertEqual(report.current_status, 'Pending Review')
+
+        # 2. Collector 1 tries to mark Pending Review report BEFORE Officer review -> blocked!
+        self.client.get('/auth/logout')
+        self.client.post('/auth/login', data={'login_id': 'col_1', 'password': 'Pass123!'})
+        self.assertEqual(self.client.get('/api/reports/stats').status_code, 403)
+        self.client.post(f'/personnel/report/{report.id}/quick-mark', data={'status': 'Collected'}, follow_redirects=True)
+        db.session.refresh(report)
+        self.assertEqual(report.current_status, 'Pending Review')  # Still unreviewed!
+
+        # Unreviewed report must not appear on Collector's GeoJSON map
+        geo_before = self.client.get('/api/reports-geojson').get_json()
+        self.assertEqual(len(geo_before['features']), 0)
+
+        # 3. Officer checks /api/reports/stats (real counts) and assigns to Collector 1
+        self.client.get('/auth/logout')
+        self.client.post('/auth/login', data={'login_id': 'wmo_officer', 'password': 'Pass123!'})
+        stats = self.client.get('/api/reports/stats').get_json()
+        self.assertEqual(stats['reports']['total'], 1)
+        self.assertEqual(stats['reports']['pending_review'], 1)
+        self.assertEqual(stats['reports']['addressed'], 0)
+        self.assertEqual(stats['residents']['registered'], 1)
+
+        self.client.post(f'/admin/report/{report.id}/update-status', data={
+            'status': 'Approved',
+            'personnel_id': str(col1.id)
+        }, follow_redirects=True)
+        db.session.refresh(report)
+        self.assertEqual(report.current_status, 'Assigned')
+
+        # 4. Collector 2 tries to hijack Collector 1's assigned report -> blocked!
+        self.client.get('/auth/logout')
+        self.client.post('/auth/login', data={'login_id': 'col_2', 'password': 'Pass123!'})
+        self.client.post(f'/personnel/report/{report.id}/quick-mark', data={'status': 'Collected'}, follow_redirects=True)
+        db.session.refresh(report)
+        self.assertEqual(report.current_status, 'Assigned')
+
+        geo_col2_mine = self.client.get('/api/reports-geojson?status=AssignedToMe').get_json()
+        self.assertEqual(len(geo_col2_mine['features']), 0)
+
+        # 5. Collector 1 sees it in AssignedToMe GeoJSON and marks it Collected
+        self.client.get('/auth/logout')
+        self.client.post('/auth/login', data={'login_id': 'col_1', 'password': 'Pass123!'})
+        geo_col1_mine = self.client.get('/api/reports-geojson?status=AssignedToMe').get_json()
+        self.assertEqual(len(geo_col1_mine['features']), 1)
+
+        self.client.post(f'/personnel/report/{report.id}/quick-mark', data={'status': 'Collected'}, follow_redirects=True)
+        db.session.refresh(report)
+        self.assertEqual(report.current_status, 'Collected')
 
     def test_semaphore_and_mocean_sms_integrations(self):
         """Tests Semaphore and Mocean SMS gateway payload/redaction and Ward 1 place-based isolation."""

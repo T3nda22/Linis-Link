@@ -1,8 +1,7 @@
-from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from app.models import (
-    db, WasteReport, User,
+    db, WasteReport, User, utcnow,
     OUTSTANDING_REPORT_STATUSES, ADDRESSED_REPORT_STATUSES
 )
 from app.forms import PersonnelMarkReportForm
@@ -16,6 +15,10 @@ from app.routes.main import _get_default_schedules
 
 personnel_bp = Blueprint('personnel', __name__, url_prefix='/personnel')
 
+# Collectors only act on reports that have passed Officer review/approval/assignment
+COLLECTOR_ACTIONABLE_STATUSES = ('Approved', 'Assigned', 'In Progress')
+COLLECTOR_VISIBLE_STATUSES = ('Approved', 'Assigned', 'In Progress', 'Collected', 'Cleaned', 'Completed')
+
 
 @personnel_bp.route('/dashboard')
 @login_required
@@ -23,26 +26,29 @@ personnel_bp = Blueprint('personnel', __name__, url_prefix='/personnel')
 def dashboard():
     """
     Garbage Collection Personnel Dashboard:
+    - Displays Officer-approved/assigned tasks (unreviewed Pending Review & Rejected reports stay with Officers)
     - Highlights tasks explicitly assigned to this collector first
-    - Shows shared GIS-based map of active concerns in Barangay Poblacion Ward 1
-    - Allows personnel to mark reported bins as In Progress, Cleaned, or Collected
+    - Allows personnel to mark approved/assigned bins as In Progress, Cleaned, or Collected
     """
     all_reports = WasteReport.query.filter(
-        WasteReport.current_status != 'Rejected'
+        WasteReport.current_status.in_(COLLECTOR_VISIBLE_STATUSES)
     ).order_by(WasteReport.submission_timestamp.desc()).all()
 
     assigned_to_me = [r for r in all_reports if r.assigned_to_user_id == current_user.id and r.is_outstanding]
     total_reports = len(all_reports)
     assigned_count = len(assigned_to_me)
-    pending_count = sum(1 for r in all_reports if r.current_status in ('Submitted', 'Pending', 'Pending Review', 'Approved', 'Assigned'))
+    pending_count = sum(1 for r in all_reports if r.current_status in ('Approved', 'Assigned'))
     in_progress_count = sum(1 for r in all_reports if r.current_status == 'In Progress')
     outstanding_count = sum(1 for r in all_reports if r.is_outstanding)
     collected_count = sum(1 for r in all_reports if r.current_status == 'Collected')
     cleaned_count = sum(1 for r in all_reports if r.current_status == 'Cleaned')
     addressed_count = sum(1 for r in all_reports if r.is_addressed)
 
-    # Prioritize tasks assigned to this collector, followed by other outstanding ward reports
-    other_outstanding = [r for r in all_reports if r.is_outstanding and r.assigned_to_user_id != current_user.id]
+    # Prioritize tasks assigned to this collector, followed by other approved unassigned ward reports
+    other_outstanding = [
+        r for r in all_reports
+        if r.is_outstanding and r.assigned_to_user_id != current_user.id and r.assigned_to_user_id is None
+    ]
     outstanding_reports = assigned_to_me + other_outstanding
     recently_addressed = [r for r in all_reports if r.is_addressed][:5]
     schedules = _get_default_schedules()
@@ -72,22 +78,21 @@ def dashboard():
 def route_map():
     """
     Full-screen Shared GIS Map for Garbage Collection Personnel.
-    Displays reported bins as markers on the same map viewed by Officers & Administrators,
-    allowing personnel to locate bins and mark them as In Progress, Cleaned, or Collected.
+    Displays Officer-approved/assigned bins as markers on the shared GIS map.
     """
     status_filter = request.args.get('status', 'all')
-    query = WasteReport.query.filter(WasteReport.current_status != 'Rejected')
+    query = WasteReport.query.filter(WasteReport.current_status.in_(COLLECTOR_VISIBLE_STATUSES))
 
     if status_filter == 'AssignedToMe':
         query = query.filter(
             WasteReport.assigned_to_user_id == current_user.id,
-            WasteReport.current_status.in_(OUTSTANDING_REPORT_STATUSES)
+            WasteReport.current_status.in_(COLLECTOR_ACTIONABLE_STATUSES)
         )
     elif status_filter == 'Outstanding':
-        query = query.filter(WasteReport.current_status.in_(OUTSTANDING_REPORT_STATUSES))
+        query = query.filter(WasteReport.current_status.in_(COLLECTOR_ACTIONABLE_STATUSES))
     elif status_filter == 'Addressed':
         query = query.filter(WasteReport.current_status.in_(ADDRESSED_REPORT_STATUSES))
-    elif status_filter in ('Pending', 'Pending Review', 'Approved', 'Assigned', 'In Progress', 'Collected', 'Cleaned'):
+    elif status_filter in COLLECTOR_VISIBLE_STATUSES:
         query = query.filter_by(current_status=status_filter)
 
     reports = query.order_by(WasteReport.submission_timestamp.desc()).all()
@@ -107,26 +112,26 @@ def route_map():
 @login_required
 @personnel_required
 def tasks():
-    """List of waste reports with Assigned-to-Me, Outstanding, In Progress, and Addressed filters."""
+    """List of Officer-approved/assigned waste reports with Assigned-to-Me, Outstanding, In Progress, and Addressed filters."""
     status_filter = request.args.get('status', 'Outstanding')
-    query = WasteReport.query.filter(WasteReport.current_status != 'Rejected')
+    query = WasteReport.query.filter(WasteReport.current_status.in_(COLLECTOR_VISIBLE_STATUSES))
 
     if status_filter == 'AssignedToMe':
         query = query.filter(
             WasteReport.assigned_to_user_id == current_user.id,
-            WasteReport.current_status.in_(OUTSTANDING_REPORT_STATUSES)
+            WasteReport.current_status.in_(COLLECTOR_ACTIONABLE_STATUSES)
         )
     elif status_filter == 'Outstanding':
-        query = query.filter(WasteReport.current_status.in_(OUTSTANDING_REPORT_STATUSES))
+        query = query.filter(WasteReport.current_status.in_(COLLECTOR_ACTIONABLE_STATUSES))
     elif status_filter == 'Addressed':
         query = query.filter(WasteReport.current_status.in_(ADDRESSED_REPORT_STATUSES))
-    elif status_filter in ('Pending', 'Pending Review', 'Approved', 'Assigned', 'In Progress', 'Collected', 'Cleaned'):
+    elif status_filter in COLLECTOR_VISIBLE_STATUSES:
         query = query.filter_by(current_status=status_filter)
 
     reports = query.order_by(WasteReport.submission_timestamp.desc()).all()
     my_assigned_count = WasteReport.query.filter(
         WasteReport.assigned_to_user_id == current_user.id,
-        WasteReport.current_status.in_(OUTSTANDING_REPORT_STATUSES)
+        WasteReport.current_status.in_(COLLECTOR_ACTIONABLE_STATUSES)
     ).count()
     return render_template(
         'personnel/tasks.html',
@@ -136,6 +141,25 @@ def tasks():
     )
 
 
+def _check_collector_can_update(report):
+    """
+    Enforces the Officer-review workflow gate and collector assignment ownership:
+    1. Report cannot be Rejected or still awaiting Officer review (Pending Review/Pending/Submitted).
+    2. If assigned to a specific collector, only that collector can update it.
+    """
+    if report.is_rejected:
+        return False, 'Rejected reports cannot be marked as collected or cleaned.'
+    if report.current_status not in COLLECTOR_VISIBLE_STATUSES:
+        return False, (
+            f'Report {report.tracking_code} is still "{report.current_status}" and must be '
+            'reviewed and approved/assigned by a Waste Management Officer first.'
+        )
+    if report.assigned_to_user_id and report.assigned_to_user_id != current_user.id:
+        assignee_name = report.assigned_to.full_name if report.assigned_to else 'another collector'
+        return False, f'Report {report.tracking_code} is assigned to {assignee_name}.'
+    return True, None
+
+
 @personnel_bp.route('/report/<int:report_id>', methods=['GET', 'POST'])
 @personnel_bp.route('/task/<int:report_id>', methods=['GET', 'POST'])
 @login_required
@@ -143,15 +167,16 @@ def tasks():
 def task_detail(report_id):
     """
     Detailed view of a reported garbage bin for Garbage Collection Personnel:
-    - Shows exact GIS coordinates & marker on the map, resident photo, assignment, and time submitted
-    - Allows personnel to mark the reported bin as 'In Progress', 'Collected', or 'Cleaned'
+    - Shows exact GIS coordinates & marker, resident photo, assignment, and time submitted
+    - Allows assigned personnel to mark approved/assigned bins as 'In Progress', 'Collected', or 'Cleaned'
     """
-    report = WasteReport.query.get_or_404(report_id)
+    report = db.get_or_404(WasteReport, report_id)
     form = PersonnelMarkReportForm()
 
     if form.validate_on_submit():
-        if report.is_rejected:
-            flash('Rejected reports cannot be marked as collected or cleaned.', 'warning')
+        allowed, err_msg = _check_collector_can_update(report)
+        if not allowed:
+            flash(err_msg, 'warning')
             return redirect(url_for('personnel.task_detail', report_id=report.id))
 
         new_status = form.resolution_status.data
@@ -167,11 +192,11 @@ def task_detail(report_id):
 
         if not report.assigned_to_user_id:
             report.assigned_to_user_id = current_user.id
-            report.assigned_at = datetime.utcnow()
+            report.assigned_at = utcnow()
 
         if new_status in ADDRESSED_REPORT_STATUSES:
             report.resolved_by_user_id = current_user.id
-            report.resolved_timestamp = datetime.utcnow()
+            report.resolved_timestamp = utcnow()
 
         if notes:
             report.collection_notes = notes
@@ -187,7 +212,6 @@ def task_detail(report_id):
             note=action_note
         )
 
-        # Notify the resident who submitted the report
         notify_user(
             recipient_id=report.resident_id,
             title=f'Reported Bin Marked as {new_status}',
@@ -198,7 +222,6 @@ def task_detail(report_id):
             report_id=report.id
         )
 
-        # Notify Barangay Officers & System Administrators
         supervisors = User.query.filter(
             User.role.in_(['officer', 'admin']),
             User.account_status == 'active'
@@ -238,12 +261,13 @@ def task_detail(report_id):
 @personnel_required
 def quick_mark_report(report_id):
     """
-    Quick 1-click action allowing Garbage Collection Personnel to mark a reported bin
-    as 'In Progress', 'Collected', or 'Cleaned' directly from the dashboard or task table.
+    Quick 1-click action allowing assigned Garbage Collection Personnel to mark an
+    Officer-approved/assigned bin as 'In Progress', 'Collected', or 'Cleaned'.
     """
-    report = WasteReport.query.get_or_404(report_id)
-    if report.is_rejected:
-        flash('Rejected reports cannot be updated by collection personnel.', 'warning')
+    report = db.get_or_404(WasteReport, report_id)
+    allowed, err_msg = _check_collector_can_update(report)
+    if not allowed:
+        flash(err_msg, 'warning')
         return redirect(url_for('personnel.dashboard'))
 
     new_status = request.form.get('status', 'Collected')
@@ -252,11 +276,11 @@ def quick_mark_report(report_id):
 
     if not report.assigned_to_user_id:
         report.assigned_to_user_id = current_user.id
-        report.assigned_at = datetime.utcnow()
+        report.assigned_at = utcnow()
 
     if new_status in ADDRESSED_REPORT_STATUSES:
         report.resolved_by_user_id = current_user.id
-        report.resolved_timestamp = datetime.utcnow()
+        report.resolved_timestamp = utcnow()
 
     if not report.collection_notes:
         report.collection_notes = f"Marked as {new_status} by {current_user.full_name}."
