@@ -102,12 +102,33 @@
                     </div>
                     <i class="bi bi-check-circle-fill text-success fs-5"></i>
                 </div>
+                {% if report.is_rejected %}
                 <div class="p-3 rounded-3 border bg-light d-flex align-items-center justify-content-between">
                     <div>
-                        <div class="fw-semibold text-dark">2. Visible on Shared GIS Map</div>
-                        <div class="text-secondary">Viewed by Personnel &amp; Administrators</div>
+                        <div class="fw-semibold text-danger">2. Rejected During Officer Review</div>
+                        <div class="text-secondary">{{ report.rejection_reason or 'Report was not verified for collection.' }}</div>
                     </div>
-                    <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                    <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+                </div>
+                {% else %}
+                <div class="p-3 rounded-3 border {% if report.reviewed_by or report.assigned_to or report.is_addressed %}bg-light{% else %}bg-white{% endif %} d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="fw-semibold text-dark">2. Officer Review &amp; Personnel Assignment</div>
+                        <div class="text-secondary">
+                            {% if report.assigned_to %}
+                                Assigned to <strong>{{ report.assigned_to.full_name }}</strong>
+                            {% elif report.current_status == 'Approved' %}
+                                Approved by Waste Management Officer
+                            {% else %}
+                                Awaiting officer review &amp; collector assignment
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if report.assigned_to or report.current_status in ('Approved', 'In Progress') or report.is_addressed %}
+                        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                    {% else %}
+                        <i class="bi bi-hourglass-split text-warning fs-5"></i>
+                    {% endif %}
                 </div>
                 <div class="p-3 rounded-3 border {% if report.is_addressed %}bg-light{% else %}bg-white{% endif %} d-flex align-items-center justify-content-between">
                     <div>
@@ -115,6 +136,8 @@
                         <div class="text-secondary">
                             {% if report.is_addressed %}
                                 Marked as <strong>{{ report.current_status }}</strong> ({{ report.resolved_timestamp|format_datetime }})
+                            {% elif report.current_status == 'In Progress' %}
+                                Collection crew is currently <strong>In Progress</strong>
                             {% else %}
                                 Pending action by garbage collection personnel
                             {% endif %}
@@ -126,6 +149,7 @@
                         <i class="bi bi-hourglass-split text-warning fs-5"></i>
                     {% endif %}
                 </div>
+                {% endif %}
             </div>
         </div>
 

@@ -8,10 +8,10 @@
     <div class="col-lg-4">
         <div class="linis-card p-4">
             <h2 class="h6 fw-bold mb-2 pb-2 border-bottom">
-                <i class="bi bi-person-plus-fill text-success me-1"></i>Register Garbage Collector
+                <i class="bi bi-person-plus-fill text-success me-1"></i>Register Staff Account
             </h2>
             <p class="text-secondary small mb-3">
-                Create an authorized account for garbage collection personnel operating in Minglanilla.
+                System Administrators can create Waste Collector, Waste Management Officer, or System Admin accounts.
             </p>
 
             <form method="POST" action="{{ url_for('admin.users') }}" novalidate>
@@ -42,6 +42,11 @@
                 </div>
 
                 <div class="mb-3">
+                    <label class="form-label small fw-bold" for="role">{{ form.role.label.text }}</label>
+                    {{ form.role(class="form-select form-select-sm", id="role") }}
+                </div>
+
+                <div class="mb-3">
                     <label class="form-label small fw-bold" for="assigned_area">{{ form.assigned_area.label.text }}</label>
                     {{ form.assigned_area(class="form-select form-select-sm", id="assigned_area") }}
                 </div>
@@ -63,7 +68,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-brand w-100">
-                    <i class="bi bi-check2-circle me-1"></i>Register Garbage Collector
+                    <i class="bi bi-check2-circle me-1"></i>Create Staff Account
                 </button>
             </form>
         </div>
@@ -100,9 +105,21 @@
                                 <div class="small text-success fw-semibold"><i class="bi bi-geo-alt-fill me-1"></i>Barangay {{ u.barangay }}</div>
                             </td>
                             <td>
+                                {% if u.id != current_user.id and not u.is_guest %}
+                                <form method="POST" action="{{ url_for('admin.update_user_role', user_id=u.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="role" class="form-select form-select-sm" style="width: 155px;" onchange="this.form.submit()">
+                                        <option value="resident" {% if u.role == 'resident' %}selected{% endif %}>Resident</option>
+                                        <option value="personnel" {% if u.role == 'personnel' %}selected{% endif %}>Garbage Collector</option>
+                                        <option value="officer" {% if u.role == 'officer' %}selected{% endif %}>Waste Mgmt Officer</option>
+                                        <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>System Admin</option>
+                                    </select>
+                                </form>
+                                {% else %}
                                 <span class="badge bg-light text-dark border">
-                                    {{ 'Garbage Collector' if u.role == 'personnel' else u.role|capitalize }}
+                                    {{ u.role_display_name }}
                                 </span>
+                                {% endif %}
                             </td>
                             <td>
                                 <div class="small font-monospace text-dark">{{ u.phone_number or 'N/A' }}</div>

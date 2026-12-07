@@ -38,6 +38,7 @@
             {{ form.remember_me(class="form-check-input", id="remember_me") }}
             <label class="form-check-label small text-secondary" for="remember_me">{{ form.remember_me.label.text }}</label>
         </div>
+        <a href="{{ url_for('auth.forgot_password') }}" class="small fw-semibold text-success text-decoration-none">Forgot Password?</a>
     </div>
 
     <button type="submit" class="btn btn-brand w-100 py-2 fw-bold">

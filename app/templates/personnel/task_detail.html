@@ -50,6 +50,9 @@
                     </div>
                     <div class="text-secondary">
                         <strong class="text-dark">Reported by:</strong> {{ report.resident.full_name }}
+                        {% if report.assigned_to %}
+                            &bull; <strong class="text-primary">Assigned to:</strong> {{ report.assigned_to.full_name }}
+                        {% endif %}
                     </div>
                 </div>
             </div>

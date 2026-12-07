@@ -26,10 +26,13 @@
                     <a class="nav-link {% if current_filter == 'all' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('resident.my_reports', status='all') }}">All Reports</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if current_filter == 'outstanding' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('resident.my_reports', status='outstanding') }}">Outstanding (Pending)</a>
+                    <a class="nav-link {% if current_filter == 'outstanding' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('resident.my_reports', status='outstanding') }}">Outstanding (Active)</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link {% if current_filter == 'addressed' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('resident.my_reports', status='addressed') }}">Addressed (Cleaned / Collected)</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if current_filter == 'rejected' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('resident.my_reports', status='rejected') }}">Rejected</a>
                 </li>
             </ul>
 

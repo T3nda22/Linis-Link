@@ -896,6 +896,33 @@ h1, h2, h3, h4, h5, h6 {
     border-radius: 9999px;
 }
 
+.badge-status-approved {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+}
+.badge-status-assigned {
+    background: #e0e7ff;
+    color: #3730a3;
+    border: 1px solid #c7d2fe;
+}
+.badge-status-missed {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+@media print {
+    .linis-sidebar,
+    .linis-topbar-actions,
+    .no-print {
+        display: none !important;
+    }
+    .linis-main {
+        padding: 0 !important;
+    }
+}
+
 /* Responsive Sidebar on Tablets & Mobile */
 @media (max-width: 991.98px) {
     .linis-wrapper {

@@ -48,6 +48,14 @@
     </div>
 
     <div class="mb-3">
+        <label class="form-label small fw-bold" for="household_address">Purok / Street / Household Address (Optional)</label>
+        {{ form.household_address(class="form-control" + (" is-invalid" if form.household_address.errors else ""), placeholder="e.g. Purok 2, Caballero St.", id="household_address") }}
+        {% for error in form.household_address.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+    </div>
+
+    <div class="mb-3">
         <label class="form-label small fw-bold" for="phone_number">
             Philippine Mobile Number <span class="text-danger">*</span>
         </label>
@@ -90,7 +98,10 @@
     <a href="{{ url_for('auth.login') }}" class="fw-bold text-success text-decoration-none ms-1">Sign In Here</a>
     <div class="mt-2">
         Just want to report a full bin quickly?
-        <a href="{{ url_for('auth.guest_login') }}" class="fw-bold text-success text-decoration-none ms-1">Continue as Guest</a>
+        <form method="POST" action="{{ url_for('auth.guest_login') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-link btn-sm p-0 fw-bold text-success text-decoration-none align-baseline">Continue as Guest</button>
+        </form>
     </div>
 </div>
 {% endblock %}

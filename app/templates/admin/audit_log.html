@@ -1,15 +1,16 @@
 {% extends "shared/base.html" %}
 
-{% block title %}Status Update Log - Admin | Minglanilla Waste Management System{% endblock %}
+{% block title %}Activity &amp; Status Audit Logs — LinisLink Minglanilla{% endblock %}
 
 {% block content %}
 <div class="row g-4">
+    <!-- Report Status Audit Log -->
     <div class="col-12">
         <div class="eco-card p-4">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
                 <div>
-                    <h1 class="h4 fw-bold mb-1">Operational Status Log</h1>
-                    <p class="text-secondary small mb-0">Complete history of report submissions and Cleaned/Collected status updates.</p>
+                    <h1 class="h4 fw-bold mb-1">Operational Report Status Log</h1>
+                    <p class="text-secondary small mb-0">Complete history of report submissions, officer reviews, assignments, and Cleaned/Collected status updates.</p>
                 </div>
                 <span class="badge bg-light text-dark border px-3 py-2">{{ history_records|length }} Records</span>
             </div>
@@ -42,7 +43,7 @@
                             </td>
                             <td class="small">
                                 <span class="fw-semibold text-dark">{{ h.updated_by.full_name }}</span>
-                                <span class="text-secondary">({{ h.updated_by.role|capitalize }})</span>
+                                <span class="text-secondary">({{ h.updated_by.role_display_name }})</span>
                             </td>
                             <td class="small text-secondary">
                                 {{ h.note or 'Status updated' }}
@@ -57,7 +58,7 @@
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="7" class="text-center text-secondary py-5">No status update records found.</td>
+                            <td colspan="7" class="text-center text-secondary py-4">No status update records found.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -65,5 +66,55 @@
             </div>
         </div>
     </div>
+
+    {% if current_user.is_admin %}
+    <!-- System & User Activity Log (System Administrator Only) -->
+    <div class="col-12">
+        <div class="eco-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                <div>
+                    <h2 class="h5 fw-bold mb-1">
+                        <i class="bi bi-shield-check text-success me-2"></i>System &amp; User Activity Log
+                    </h2>
+                    <p class="text-secondary small mb-0">
+                        Audit trail of logins, failed logins, registrations, password resets, role changes, and schedule/report operations.
+                    </p>
+                </div>
+                <span class="badge bg-light text-dark border px-3 py-2">{{ activity_logs|length }} Events</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Actor</th>
+                            <th>Role</th>
+                            <th>Action</th>
+                            <th>Details</th>
+                            <th>IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in activity_logs %}
+                        <tr>
+                            <td class="font-monospace text-secondary">{{ a.created_at|format_datetime }}</td>
+                            <td class="fw-semibold text-dark">{{ a.actor_name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ a.actor_role }}</span></td>
+                            <td><code>{{ a.action }}</code></td>
+                            <td class="text-secondary">{{ a.details }}</td>
+                            <td class="font-monospace text-secondary">{{ a.ip_address or '—' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-secondary py-4">No user activity events recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

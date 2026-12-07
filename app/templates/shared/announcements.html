@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="row g-4">
-    <div class="{% if current_user.is_authenticated and current_user.is_admin %}col-lg-8{% else %}col-12{% endif %}">
+    <div class="{% if current_user.is_authenticated and current_user.is_operations_staff %}col-lg-8{% else %}col-12{% endif %}">
         <!-- RA 9003 Waste Segregation Information & Education -->
         <div class="linis-card p-4 mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
@@ -85,8 +85,16 @@
                     </div>
                     <h3 class="h6 fw-bold text-dark mb-1">{{ a.title }}</h3>
                     <p class="small text-secondary mb-2">{{ a.content }}</p>
-                    <div class="small text-dark fw-semibold">
-                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ a.location }}
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="small text-dark fw-semibold">
+                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ a.location }}
+                        </div>
+                        {% if current_user.is_authenticated and current_user.is_operations_staff %}
+                        <form action="{{ url_for('main.delete_announcement', announcement_id=a.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this announcement?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-xs btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                        {% endif %}
                     </div>
                 </div>
                 {% endfor %}
@@ -94,7 +102,7 @@
         </div>
     </div>
 
-    {% if current_user.is_authenticated and current_user.is_admin %}
+    {% if current_user.is_authenticated and current_user.is_operations_staff %}
     <div class="col-lg-4">
         <div class="linis-card p-4 mb-4">
             <h3 class="h6 fw-bold mb-2 pb-2 border-bottom">
@@ -139,7 +147,7 @@
                 <div class="form-check mb-3">
                     <input class="form-check-input" type="checkbox" name="send_sms_announcement" value="1" id="sendSmsAnnCheck" checked>
                     <label class="form-check-label small text-secondary" for="sendSmsAnnCheck">
-                        Also send via Semaphore SMS to verified residents in the selected target place
+                        Also send via {{ sms_provider_label }} SMS to verified residents in the selected target place
                     </label>
                 </div>
                 <button type="submit" class="btn btn-brand w-100">

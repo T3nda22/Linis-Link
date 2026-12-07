@@ -1,6 +1,9 @@
 from flask import Blueprint, jsonify, request
 from flask_login import current_user
-from app.models import WasteReport, Notification
+from app.models import (
+    WasteReport, Notification,
+    OUTSTANDING_REPORT_STATUSES, ADDRESSED_REPORT_STATUSES, REJECTED_REPORT_STATUSES
+)
 from app.utils.geo import get_poblacion_geojson, validate_coordinates, get_nearest_landmark_label
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
@@ -39,10 +42,9 @@ def validate_coords():
 @api_bp.route('/reports-geojson')
 def reports_geojson():
     """
-    Returns GeoJSON points for Leaflet GIS map markers.
-    As specified in the research scope and synthesis:
-    System administrators and garbage collection personnel view the submitted reports
-    as markers on the same GIS-based map.
+    Returns GeoJSON points for shared Leaflet GIS map markers.
+    System administrators, barangay officers, and garbage collection personnel view
+    the submitted reports as markers on the same GIS-based map.
     """
     status_filter = request.args.get('status')
     category_filter = request.args.get('category')
@@ -51,13 +53,13 @@ def reports_geojson():
 
     if status_filter and status_filter != 'all':
         if status_filter in ('Outstanding', 'outstanding'):
-            query = query.filter(WasteReport.current_status.in_(['Pending', 'In Progress']))
-        elif status_filter == 'Pending':
-            query = query.filter(WasteReport.current_status == 'Pending')
-        elif status_filter == 'In Progress':
-            query = query.filter(WasteReport.current_status == 'In Progress')
+            query = query.filter(WasteReport.current_status.in_(OUTSTANDING_REPORT_STATUSES))
+        elif status_filter in ('Pending', 'Pending Review'):
+            query = query.filter(WasteReport.current_status.in_(['Submitted', 'Pending', 'Pending Review']))
         elif status_filter in ('Addressed', 'addressed', 'Completed'):
-            query = query.filter(WasteReport.current_status.in_(['Collected', 'Cleaned', 'Completed']))
+            query = query.filter(WasteReport.current_status.in_(ADDRESSED_REPORT_STATUSES))
+        elif status_filter == 'Rejected':
+            query = query.filter(WasteReport.current_status.in_(REJECTED_REPORT_STATUSES))
         else:
             query = query.filter(WasteReport.current_status == status_filter)
 
@@ -66,8 +68,9 @@ def reports_geojson():
 
     reports = query.order_by(WasteReport.submission_timestamp.desc()).all()
 
-    # Administrators and Garbage Collection Personnel view full operational marker details
-    is_staff = current_user.is_authenticated and (current_user.is_admin or current_user.is_personnel)
+    is_staff = current_user.is_authenticated and (
+        current_user.is_admin or current_user.is_officer or current_user.is_personnel
+    )
     features = [r.to_geojson_feature(public_view=not is_staff) for r in reports]
 
     return jsonify({

@@ -23,7 +23,13 @@
             <!-- Filter Tabs -->
             <ul class="nav nav-pills mb-3 gap-2">
                 <li class="nav-item">
-                    <a class="nav-link {% if current_filter == 'Outstanding' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('personnel.tasks', status='Outstanding') }}">Outstanding (Pending)</a>
+                    <a class="nav-link {% if current_filter == 'AssignedToMe' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('personnel.tasks', status='AssignedToMe') }}">Assigned to Me ({{ my_assigned_count|default(0) }})</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if current_filter == 'Outstanding' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('personnel.tasks', status='Outstanding') }}">All Outstanding</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if current_filter == 'In Progress' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('personnel.tasks', status='In Progress') }}">In Progress</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link {% if current_filter == 'Addressed' %}active bg-dark text-white{% else %}bg-light border{% endif %}" href="{{ url_for('personnel.tasks', status='Addressed') }}">Addressed (All)</a>
@@ -69,6 +75,11 @@
                                 <span class="badge {{ r.current_status|status_badge_class }}">
                                     {{ r.current_status }} ({{ r.monitoring_state_label }})
                                 </span>
+                                {% if r.assigned_to_user_id == current_user.id %}
+                                    <div class="mt-1"><span class="badge bg-primary" style="font-size: 0.68rem;">Assigned to You</span></div>
+                                {% elif r.assigned_to %}
+                                    <div class="text-secondary mt-1" style="font-size: 0.7rem;">Assigned: {{ r.assigned_to.full_name }}</div>
+                                {% endif %}
                             </td>
                             <td class="text-end">
                                 <div class="d-inline-flex flex-wrap gap-1 justify-content-end">

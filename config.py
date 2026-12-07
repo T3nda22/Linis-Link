@@ -14,13 +14,18 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY', 'ecotrack-poblacion-minglanilla-secret-2026')
     
     # Database Configuration:
-    # Default to SQLite for seamless local development, with full MySQL compatibility via PyMySQL.
+    # Unified default SQLite location in instance/ecotrack.db (matching DATABASE_URL=sqlite:///ecotrack.db).
     # To use MySQL: set DATABASE_URL=mysql+pymysql://username:password@localhost:3306/ecotrack_db in .env
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         'DATABASE_URL',
-        f"sqlite:///{BASE_DIR / 'ecotrack.db'}"
+        f"sqlite:///{BASE_DIR / 'instance' / 'ecotrack.db'}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # Session & CSRF Cookie Hardening
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    WTF_CSRF_TIME_LIMIT = 3600
     
     # File Uploads Configuration
     UPLOAD_FOLDER = BASE_DIR / 'app' / 'static' / 'uploads'

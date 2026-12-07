@@ -1,6 +1,6 @@
 {% extends "auth/auth_base.html" %}
 
-{% block title %}Verify Phone Number (Semaphore SMS OTP) — LinisLink Minglanilla{% endblock %}
+{% block title %}Verify Phone Number ({{ sms_provider_label }} SMS OTP) — LinisLink Minglanilla{% endblock %}
 
 {% block auth_content %}
 <div class="text-center mb-4">
@@ -9,7 +9,7 @@
     </div>
     <h1 class="h4 fw-bold mb-1">Verify Mobile Number</h1>
     <p class="text-secondary small mb-0">
-        Enter the 6-digit OTP verification code sent via Semaphore SMS to
+        Enter the 6-digit OTP verification code sent via {{ sms_provider_label }} SMS to
         <strong class="text-dark font-monospace">{{ current_user.phone_number }}</strong>
     </p>
     <div class="mt-2 d-flex justify-content-center gap-2 flex-wrap">
@@ -30,10 +30,10 @@
 {% if not gateway_configured %}
 <div class="p-3 rounded-3 mb-3 border" style="background: #fffbeb; border-color: #fde68a !important;">
     <div class="small fw-bold text-dark mb-1">
-        <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Semaphore API Key Pending in <code>.env</code>
+        <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>{{ sms_provider_label }} SMS Gateway Credentials Pending in <code>.env</code>
     </div>
     <div class="small text-secondary mb-0">
-        Live carrier SMS requires your actual <code>SMS_API_KEY</code> in <code>.env</code>.
+        Live carrier SMS requires your actual {{ sms_provider_label }} API credentials in <code>.env</code>.
         {% if dev_test_otp_allowed %}
         In local development mode only, you may verify using testing code <code class="fw-bold text-success">444792</code>.
         {% endif %}

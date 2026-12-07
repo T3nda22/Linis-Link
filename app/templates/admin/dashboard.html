@@ -2,7 +2,7 @@
 {% block title %}Admin Dashboard — LinisLink Minglanilla{% endblock %}
 
 {% block content %}
-<!-- Top 4 KPI Cards (Exact Match to LinisLink Mockup) -->
+<!-- Top 4 Report KPI Cards (Real Computed Metrics) -->
 <div class="row g-3 mb-3">
     <div class="col-xl-3 col-sm-6">
         <div class="linis-kpi-card">
@@ -13,7 +13,7 @@
                 <div class="linis-kpi-title">Total Reports</div>
                 <div class="linis-kpi-row">
                     <div class="linis-kpi-num">{{ total_reports }}</div>
-                    <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>12%</span>
+                    <span class="linis-kpi-trend up-green">{{ outstanding_count }} Active</span>
                 </div>
             </div>
         </div>
@@ -25,10 +25,10 @@
                 <i class="bi bi-clock-fill"></i>
             </div>
             <div class="linis-kpi-body">
-                <div class="linis-kpi-title">Pending</div>
+                <div class="linis-kpi-title">Pending Review</div>
                 <div class="linis-kpi-row">
-                    <div class="linis-kpi-num">{{ pending_count if pending_count is defined else outstanding_count }}</div>
-                    <span class="linis-kpi-trend up-orange"><i class="bi bi-arrow-up-short"></i>5%</span>
+                    <div class="linis-kpi-num">{{ pending_count }}</div>
+                    <span class="linis-kpi-trend up-orange">{{ approved_assigned_count|default(0) }} Assigned</span>
                 </div>
             </div>
         </div>
@@ -42,8 +42,8 @@
             <div class="linis-kpi-body">
                 <div class="linis-kpi-title">In Progress</div>
                 <div class="linis-kpi-row">
-                    <div class="linis-kpi-num">{{ in_progress_count if in_progress_count is defined else 0 }}</div>
-                    <span class="linis-kpi-trend up-blue"><i class="bi bi-arrow-up-short"></i>2%</span>
+                    <div class="linis-kpi-num">{{ in_progress_count }}</div>
+                    <span class="linis-kpi-trend up-blue">En Route</span>
                 </div>
             </div>
         </div>
@@ -55,12 +55,40 @@
                 <i class="bi bi-check-lg"></i>
             </div>
             <div class="linis-kpi-body">
-                <div class="linis-kpi-title">Completed</div>
+                <div class="linis-kpi-title">Addressed ({{ resolution_rate }}%)</div>
                 <div class="linis-kpi-row">
-                    <div class="linis-kpi-num">{{ completed_count if completed_count is defined else addressed_count }}</div>
-                    <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>8%</span>
+                    <div class="linis-kpi-num">{{ completed_count }}</div>
+                    <span class="linis-kpi-trend up-green">{{ collected_count }} Coll / {{ cleaned_count }} Cln</span>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Operational Totals Strip (Residents, Collectors, Collection Activities, Missed) -->
+<div class="row g-3 mb-3">
+    <div class="col-md-3 col-6">
+        <div class="linis-card px-3 py-2 d-flex justify-content-between align-items-center">
+            <span class="small text-secondary fw-semibold"><i class="bi bi-people-fill text-success me-1"></i>Registered Residents</span>
+            <span class="fw-bold text-dark">{{ total_residents|default(0) }}</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="linis-card px-3 py-2 d-flex justify-content-between align-items-center">
+            <span class="small text-secondary fw-semibold"><i class="bi bi-person-badge-fill text-primary me-1"></i>Active Collectors</span>
+            <span class="fw-bold text-dark">{{ total_collectors|default(0) }}</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="linis-card px-3 py-2 d-flex justify-content-between align-items-center">
+            <span class="small text-secondary fw-semibold"><i class="bi bi-calendar2-check-fill text-success me-1"></i>Collection Activities</span>
+            <span class="fw-bold text-dark">{{ total_activities|default(0) }}</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="linis-card px-3 py-2 d-flex justify-content-between align-items-center">
+            <span class="small text-secondary fw-semibold"><i class="bi bi-exclamation-triangle-fill text-danger me-1"></i>Missed Collections</span>
+            <span class="fw-bold text-danger">{{ missed_activities|default(0) }}</span>
         </div>
     </div>
 </div>
@@ -193,14 +221,14 @@
     </div>
 </div>
 
-<!-- Admin SMS Management Panel (Semaphore SMS Gateway) -->
+<!-- SMS Management Panel -->
 <div class="row g-3 mt-1">
     <div class="col-lg-6">
         <div class="linis-card h-100">
             <div class="linis-card-header">
                 <h2 class="linis-card-title">
                     <i class="bi bi-broadcast-pin"></i>
-                    <span>Semaphore SMS Broadcast (Place-Based)</span>
+                    <span>{{ sms_provider_label }} SMS Broadcast (Place-Based)</span>
                 </h2>
                 <a href="{{ url_for('admin.sms_management') }}" class="btn-view-pill">
                     <span>Open SMS Console</span> <i class="bi bi-arrow-right"></i>
@@ -232,7 +260,7 @@
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" name="confirm_recipient_group" value="1" id="dashConfirmGroup" required>
                         <label class="form-check-label small text-secondary" for="dashConfirmGroup">
-                            I confirm sending this Semaphore SMS to verified residents registered in the selected place.
+                            I confirm sending this {{ sms_provider_label }} SMS to verified residents registered in the selected place.
                         </label>
                     </div>
 
@@ -249,7 +277,7 @@
             <div class="linis-card-header">
                 <h2 class="linis-card-title">
                     <i class="bi bi-chat-square-text-fill"></i>
-                    <span>Recent Semaphore SMS Activity</span>
+                    <span>Recent {{ sms_provider_label }} SMS Activity</span>
                 </h2>
                 <div class="d-flex gap-2 align-items-center">
                     <span class="badge bg-success-subtle text-success border">{{ sms_sent_count|default(0) }} Accepted/Sent</span>
@@ -302,7 +330,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     EcoGIS.initReportsMap('adminDashboardMap', {
         initialStatus: 'all',
-        role: 'admin'
+        role: '{{ current_user.role }}'
     });
 });
 </script>

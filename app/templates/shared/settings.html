@@ -17,7 +17,7 @@
                     <div class="fw-bold text-dark fs-5">{{ current_user.full_name }}</div>
                     <div class="small text-secondary">
                         @{{ current_user.username }} &bull;
-                        <span class="badge-on-schedule">{{ 'Garbage Collector' if current_user.is_personnel else current_user.role|capitalize }}</span>
+                        <span class="badge-on-schedule">{{ current_user.role_display_name }}</span>
                     </div>
                 </div>
             </div>
@@ -25,6 +25,9 @@
             <div class="p-3 rounded-3 bg-light border small mb-3">
                 <div class="mb-2"><strong>Email Address:</strong> {{ current_user.email }}</div>
                 <div class="mb-2"><strong>Registered Barangay:</strong> Barangay {{ current_user.barangay }}</div>
+                {% if current_user.household_address %}
+                <div class="mb-2"><strong>Household / Street:</strong> {{ current_user.household_address }}</div>
+                {% endif %}
                 <div class="mb-2 d-flex justify-content-between align-items-center">
                     <span><strong>Mobile Number:</strong> <span class="font-monospace">{{ current_user.phone_number or 'Not set (Guest Mode)' }}</span></span>
                     {% if current_user.is_guest and not current_user.phone_number %}
@@ -43,13 +46,32 @@
                 {% endif %}
             </div>
 
-            <h3 class="h6 fw-bold mb-2 pt-2 border-top">Update Mobile Number &amp; Barangay</h3>
+            <h3 class="h6 fw-bold mb-2 pt-2 border-top">Update Profile, Mobile Number &amp; Barangay</h3>
             <p class="small text-secondary mb-3">
-                Accepted formats: <code>09XXXXXXXXX</code> or <code>+639XXXXXXXXX</code>. Updating your number requires SMS OTP verification.
+                Accepted mobile formats: <code>09XXXXXXXXX</code> or <code>+639XXXXXXXXX</code>. Changing your mobile number requires SMS OTP verification.
             </p>
             <form method="POST" action="{{ url_for('main.settings') }}" novalidate>
                 {{ form.hidden_tag() }}
-                <div class="mb-3">
+                <input type="hidden" name="form_action" value="profile">
+                <div class="mb-2">
+                    <label class="form-label small fw-bold" for="full_name">Full Name</label>
+                    {{ form.full_name(class="form-control form-control-sm" + (" is-invalid" if form.full_name.errors else ""), id="full_name") }}
+                    {% for error in form.full_name.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-bold" for="email">Email Address</label>
+                    {{ form.email(class="form-control form-control-sm" + (" is-invalid" if form.email.errors else ""), id="email") }}
+                    {% for error in form.email.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-bold" for="household_address">Purok / Street / Household Address</label>
+                    {{ form.household_address(class="form-control form-control-sm", placeholder="e.g. Purok 1, Caballero St.", id="household_address") }}
+                </div>
+                <div class="mb-2">
                     <label class="form-label small fw-bold" for="phone_number">Philippine Mobile Number</label>
                     {{ form.phone_number(class="form-control form-control-sm" + (" is-invalid" if form.phone_number.errors else ""), placeholder="09171234567 or +639171234567", id="phone_number") }}
                     {% for error in form.phone_number.errors %}
@@ -61,9 +83,41 @@
                     {{ form.barangay(class="form-select form-select-sm", id="barangay") }}
                 </div>
                 <button type="submit" class="btn btn-brand btn-sm w-100 py-2">
-                    <i class="bi bi-shield-check me-1"></i>Save &amp; Verify Mobile Number
+                    <i class="bi bi-shield-check me-1"></i>Save Profile &amp; Verify Mobile
                 </button>
             </form>
+
+            {% if not current_user.is_guest and password_form is defined %}
+            <h3 class="h6 fw-bold mb-2 mt-4 pt-3 border-top">Change Password</h3>
+            <form method="POST" action="{{ url_for('main.settings') }}" novalidate>
+                {{ password_form.hidden_tag() }}
+                <input type="hidden" name="form_action" value="password">
+                <div class="mb-2">
+                    <label class="form-label small fw-bold" for="current_password">Current Password</label>
+                    {{ password_form.current_password(class="form-control form-control-sm" + (" is-invalid" if password_form.current_password.errors else ""), id="current_password") }}
+                    {% for error in password_form.current_password.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-bold" for="new_password">New Password</label>
+                    {{ password_form.new_password(class="form-control form-control-sm" + (" is-invalid" if password_form.new_password.errors else ""), id="new_password") }}
+                    {% for error in password_form.new_password.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold" for="confirm_password">Confirm New Password</label>
+                    {{ password_form.confirm_password(class="form-control form-control-sm" + (" is-invalid" if password_form.confirm_password.errors else ""), id="confirm_password") }}
+                    {% for error in password_form.confirm_password.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-outline-success btn-sm w-100 fw-semibold">
+                    <i class="bi bi-key me-1"></i>Update Password
+                </button>
+            </form>
+            {% endif %}
 
             <div class="mt-3 pt-3 border-top">
                 <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger w-100">

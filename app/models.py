@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, date, timedelta
 import secrets
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
@@ -6,15 +6,22 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 db = SQLAlchemy()
 
+OUTSTANDING_REPORT_STATUSES = (
+    'Submitted', 'Pending', 'Pending Review', 'Approved', 'Assigned', 'In Progress'
+)
+ADDRESSED_REPORT_STATUSES = ('Collected', 'Cleaned', 'Completed')
+REJECTED_REPORT_STATUSES = ('Rejected',)
+
 
 class User(UserMixin, db.Model):
     """
-    User model supporting the 3 stakeholder roles defined in the study:
-    1. 'resident'  - Community Members / Residents who pinpoint and report full garbage bins
-    2. 'personnel' - Waste Management / Garbage Collection Personnel who view markers on the GIS map
-                     and mark reported bins as Cleaned or Collected
-    3. 'admin'     - System Administrators / Authorized LGU Personnel who view markers on the GIS map
-                     and monitor which concerns remain Outstanding vs. Addressed
+    User model supporting the 4 primary stakeholder roles:
+    1. 'admin'     - System Administrator (accounts, roles, permissions, system configuration, activity logs)
+    2. 'officer'   - Barangay Administrator / Waste Management Officer (schedules, zones, announcements,
+                     report review/verification/approval/rejection, personnel assignments, operational reports)
+    3. 'resident'  - Resident / Household (view schedules/info, submit reports, track own reports)
+    4. 'personnel' - Waste Collector / Collection Personnel (view assigned tasks, update status,
+                     mark bins as cleaned/collected, update collection activities)
     """
     __tablename__ = 'users'
 
@@ -23,9 +30,10 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
     username = db.Column(db.String(64), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(256), nullable=False)
-    role = db.Column(db.String(20), nullable=False, default='resident')  # resident, personnel, admin
+    role = db.Column(db.String(20), nullable=False, default='resident')  # admin, officer, personnel, resident
     phone_number = db.Column(db.String(20), unique=True, nullable=True, index=True)
     barangay = db.Column(db.String(80), nullable=False, default='Poblacion Ward 1', index=True)
+    household_address = db.Column(db.String(200), nullable=True)
     is_phone_verified = db.Column(db.Boolean, nullable=False, default=False)
     otp_code = db.Column(db.String(10), nullable=True)
     otp_hash = db.Column(db.String(256), nullable=True)
@@ -44,6 +52,16 @@ class User(UserMixin, db.Model):
         cascade='all, delete-orphan',
         foreign_keys='WasteReport.resident_id'
     )
+    assigned_reports = db.relationship(
+        'WasteReport',
+        back_populates='assigned_to',
+        foreign_keys='WasteReport.assigned_to_user_id'
+    )
+    reviewed_reports = db.relationship(
+        'WasteReport',
+        back_populates='reviewed_by',
+        foreign_keys='WasteReport.reviewed_by_user_id'
+    )
     resolved_reports = db.relationship(
         'WasteReport',
         back_populates='resolved_by',
@@ -60,6 +78,11 @@ class User(UserMixin, db.Model):
         cascade='all, delete-orphan',
         foreign_keys='Notification.recipient_user_id'
     )
+    activity_logs = db.relationship(
+        'UserActivityLog',
+        back_populates='user',
+        foreign_keys='UserActivityLog.user_id'
+    )
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -70,7 +93,7 @@ class User(UserMixin, db.Model):
     def set_otp(self, code: str, expiry_minutes: int = 5):
         """
         Store a newly generated 6-digit OTP securely as a cryptographic hash,
-        invalidate any previous OTP, reset failed attempts, and set a 5-minute expiration.
+        invalidate any previous OTP, reset failed attempts, and set expiration.
         """
         now = datetime.utcnow()
         self.otp_code = None  # Never persist plaintext OTP in database
@@ -80,9 +103,7 @@ class User(UserMixin, db.Model):
         self.otp_failed_attempts = 0
 
     def check_otp(self, candidate_code: str) -> bool:
-        """
-        Constant-time check against the stored OTP hash (or legacy otp_code if present).
-        """
+        """Constant-time check against the stored OTP hash (or legacy otp_code if present)."""
         if not candidate_code:
             return False
         if self.otp_hash:
@@ -111,6 +132,15 @@ class User(UserMixin, db.Model):
         return self.role == 'admin'
 
     @property
+    def is_officer(self):
+        return self.role == 'officer'
+
+    @property
+    def is_operations_staff(self):
+        """True for Barangay Administrator / Waste Management Officer and System Administrator."""
+        return self.role in ('admin', 'officer')
+
+    @property
     def is_personnel(self):
         return self.role == 'personnel'
 
@@ -118,9 +148,20 @@ class User(UserMixin, db.Model):
     def is_resident(self):
         return self.role == 'resident'
 
+    @property
+    def role_display_name(self):
+        labels = {
+            'admin': 'System Administrator',
+            'officer': 'Waste Management Officer',
+            'personnel': 'Garbage Collector',
+            'resident': 'Resident'
+        }
+        return labels.get(self.role, self.role.capitalize())
+
     def get_role_badge(self):
         badges = {
             'admin': 'bg-danger',
+            'officer': 'bg-primary',
             'personnel': 'bg-warning text-dark',
             'resident': 'bg-success'
         }
@@ -132,14 +173,8 @@ class User(UserMixin, db.Model):
 
 class WasteReport(db.Model):
     """
-    Waste Report model recording waste-related information as specified in the study scope:
-    - Report location (GIS latitude/longitude coordinates and street/landmark description)
-    - Photo of the reported garbage bin or waste concern
-    - Time submitted (submission_timestamp)
-    - Status:
-        * 'Pending'   -> Outstanding concern (reported bin is full and in need of cleaning or collection)
-        * 'Collected' -> Addressed concern (marked as collected by garbage collection personnel)
-        * 'Cleaned'   -> Addressed concern (marked as cleaned by garbage collection personnel)
+    Waste Report model supporting the full workflow:
+    Pending / Pending Review -> Approved -> Assigned -> In Progress -> Collected / Cleaned / Completed (or Rejected)
     """
     __tablename__ = 'waste_reports'
 
@@ -148,15 +183,22 @@ class WasteReport(db.Model):
     resident_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
     title = db.Column(db.String(150), nullable=False)
     description = db.Column(db.Text, nullable=False)
-    waste_category = db.Column(db.String(50), nullable=False)  # Full Garbage Bin, Overflowing Bin, Uncollected Garbage, etc.
+    waste_category = db.Column(db.String(50), nullable=False)
+    zone_name = db.Column(db.String(120), nullable=True, index=True)
     latitude = db.Column(db.Float, nullable=False)
     longitude = db.Column(db.Float, nullable=False)
     location_description = db.Column(db.String(255), nullable=False)
     photo_reference = db.Column(db.String(255), nullable=True)
 
-    # Direct status workflow matching the research paper:
-    # 'Pending' (Outstanding) -> 'Collected' or 'Cleaned' (Addressed)
-    current_status = db.Column(db.String(30), nullable=False, default='Pending', index=True)
+    # Full lifecycle status
+    current_status = db.Column(db.String(30), nullable=False, default='Pending Review', index=True)
+
+    # Officer review & assignment details (distinct from resolution!)
+    reviewed_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
+    reviewed_at = db.Column(db.DateTime, nullable=True)
+    rejection_reason = db.Column(db.Text, nullable=True)
+    assigned_to_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
+    assigned_at = db.Column(db.DateTime, nullable=True)
 
     # Personnel resolution details when marked as Cleaned or Collected
     resolved_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
@@ -169,6 +211,8 @@ class WasteReport(db.Model):
 
     # Relationships
     resident = db.relationship('User', back_populates='reports', foreign_keys=[resident_id])
+    reviewed_by = db.relationship('User', back_populates='reviewed_reports', foreign_keys=[reviewed_by_user_id])
+    assigned_to = db.relationship('User', back_populates='assigned_reports', foreign_keys=[assigned_to_user_id])
     resolved_by = db.relationship('User', back_populates='resolved_reports', foreign_keys=[resolved_by_user_id])
     status_history = db.relationship(
         'ReportStatusHistory',
@@ -178,58 +222,79 @@ class WasteReport(db.Model):
     )
     notifications = db.relationship('Notification', back_populates='report', cascade='all, delete-orphan')
 
-    @staticmethod
-    def generate_tracking_code():
-        """Generates a unique report tracking code: LL-2026-XXXX"""
-        suffix = secrets.token_hex(2).upper()
-        return f"LL-2026-{suffix}"
+    @classmethod
+    def generate_tracking_code(cls):
+        """Generates a collision-checked unique report tracking code: LL-2026-XXXXXX."""
+        year = datetime.utcnow().year
+        for _ in range(10):
+            suffix = secrets.token_hex(3).upper()
+            code = f"LL-{year}-{suffix}"
+            if not cls.query.filter_by(tracking_code=code).first():
+                return code
+        return f"LL-{year}-{secrets.token_hex(4).upper()}"
 
     @property
     def is_outstanding(self):
-        """Returns True if the waste concern remains outstanding (Pending or In Progress)."""
-        return self.current_status in ('Pending', 'In Progress')
+        """Returns True if the waste concern remains outstanding (not yet addressed or rejected)."""
+        return self.current_status in OUTSTANDING_REPORT_STATUSES
 
     @property
     def is_in_progress(self):
-        """Returns True if collection personnel are currently assigned or en route."""
         return self.current_status == 'In Progress'
 
     @property
     def is_addressed(self):
-        """Returns True if garbage collection personnel have marked the bin as Cleaned, Collected, or Completed."""
-        return self.current_status in ('Collected', 'Cleaned', 'Completed')
+        """Returns True if collection personnel have marked the bin as Cleaned, Collected, or Completed."""
+        return self.current_status in ADDRESSED_REPORT_STATUSES
+
+    @property
+    def is_rejected(self):
+        return self.current_status in REJECTED_REPORT_STATUSES
 
     @property
     def monitoring_state_label(self):
-        """Returns 'Outstanding' or 'Addressed' for administrator monitoring."""
-        return 'Addressed' if self.is_addressed else 'Outstanding'
+        """Returns 'Addressed', 'Rejected', or 'Outstanding' for monitoring."""
+        if self.is_addressed:
+            return 'Addressed'
+        if self.is_rejected:
+            return 'Rejected'
+        return 'Outstanding'
 
     @property
     def ui_status_label(self):
-        """Returns 'Pending', 'In Progress', or 'Completed' matching the LinisLink dashboard UI."""
-        if self.current_status == 'Pending':
-            return 'Pending'
-        if self.current_status == 'In Progress':
-            return 'In Progress'
+        if self.current_status in ('Submitted', 'Pending', 'Pending Review'):
+            return 'Pending Review'
+        if self.current_status in ('Approved', 'Assigned', 'In Progress', 'Rejected'):
+            return self.current_status
         return 'Completed'
 
     def get_status_badge(self):
         badges = {
+            'Submitted': 'badge-status-pending',
             'Pending': 'badge-status-pending',
+            'Pending Review': 'badge-status-pending',
+            'Approved': 'badge-status-approved',
+            'Assigned': 'badge-status-assigned',
             'In Progress': 'badge-status-inprogress',
             'Collected': 'badge-status-completed',
             'Cleaned': 'badge-status-collected',
-            'Completed': 'badge-status-completed'
+            'Completed': 'badge-status-completed',
+            'Rejected': 'badge-status-rejected'
         }
         return badges.get(self.current_status, 'badge-status-pending')
 
     def get_status_color(self):
         colors = {
-            'Pending': '#ef4444',      # Red Pin - Pending
-            'In Progress': '#f59e0b',  # Orange Pin - In Progress
-            'Collected': '#16a34a',    # Green Pin - Completed (Collected)
-            'Cleaned': '#16a34a',      # Green Pin - Completed (Cleaned)
-            'Completed': '#16a34a'     # Green Pin - Completed
+            'Submitted': '#ef4444',
+            'Pending': '#ef4444',
+            'Pending Review': '#ef4444',
+            'Approved': '#0284c7',
+            'Assigned': '#6366f1',
+            'In Progress': '#f59e0b',
+            'Collected': '#16a34a',
+            'Cleaned': '#16a34a',
+            'Completed': '#16a34a',
+            'Rejected': '#64748b'
         }
         return colors.get(self.current_status, '#ef4444')
 
@@ -241,11 +306,12 @@ class WasteReport(db.Model):
             'title': self.title,
             'description': self.description,
             'category': self.waste_category,
+            'zone_name': self.zone_name or 'Barangay Poblacion Ward 1',
             'status': self.current_status,
             'monitoring_state': self.monitoring_state_label,
             'status_color': self.get_status_color(),
             'location_description': self.location_description,
-            'submitted_at': self.submission_timestamp.strftime('%b %d, %Y %I:%M %p'),
+            'submitted_at': self.submission_timestamp.strftime('%b %d, %Y %I:%M %p') if self.submission_timestamp else '',
             'photo_url': f"/static/uploads/reports/{self.photo_reference}" if self.photo_reference else None,
             'proof_photo_url': f"/static/uploads/proofs/{self.collection_proof_photo}" if self.collection_proof_photo else None,
             'resolved_at': self.resolved_timestamp.strftime('%b %d, %Y %I:%M %p') if self.resolved_timestamp else None,
@@ -253,7 +319,10 @@ class WasteReport(db.Model):
         }
         if not public_view:
             props['resident_name'] = self.resident.full_name if self.resident else 'Resident'
+            props['assigned_to_user_id'] = self.assigned_to_user_id
+            props['assigned_to_name'] = self.assigned_to.full_name if self.assigned_to else None
             props['resolved_by_name'] = self.resolved_by.full_name if self.resolved_by else None
+            props['rejection_reason'] = self.rejection_reason
         return {
             'type': 'Feature',
             'geometry': {
@@ -268,10 +337,7 @@ class WasteReport(db.Model):
 
 
 class ReportStatusHistory(db.Model):
-    """
-    Audit trail table recording all status updates (Submitted -> Cleaned / Collected),
-    who made them, notes, and timestamp.
-    """
+    """Audit trail table recording all report status transitions, actors, notes, and timestamps."""
     __tablename__ = 'report_status_history'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -282,7 +348,6 @@ class ReportStatusHistory(db.Model):
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     note = db.Column(db.Text, nullable=True)
 
-    # Relationships
     report = db.relationship('WasteReport', back_populates='status_history', foreign_keys=[report_id])
     updated_by = db.relationship('User', back_populates='status_updates', foreign_keys=[updated_by_user_id])
 
@@ -291,9 +356,7 @@ class ReportStatusHistory(db.Model):
 
 
 class Notification(db.Model):
-    """
-    In-app user notifications for new waste reports and status updates when bins are marked Cleaned or Collected.
-    """
+    """In-app user notifications for new waste reports, assignments, schedule changes, and status updates."""
     __tablename__ = 'notifications'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -304,7 +367,6 @@ class Notification(db.Model):
     read_status = db.Column(db.Boolean, default=False)
     created_timestamp = db.Column(db.DateTime, default=datetime.utcnow)
 
-    # Relationships
     recipient = db.relationship('User', back_populates='notifications', foreign_keys=[recipient_user_id])
     report = db.relationship('WasteReport', back_populates='notifications', foreign_keys=[related_report_id])
 
@@ -312,12 +374,28 @@ class Notification(db.Model):
         return f"<Notification User:{self.recipient_user_id} Title:{self.title}>"
 
 
+class CollectionZone(db.Model):
+    """Designated barangay zones, puroks, streets, or collection sectors in Barangay Poblacion Ward 1."""
+    __tablename__ = 'collection_zones'
+
+    id = db.Column(db.Integer, primary_key=True)
+    barangay = db.Column(db.String(80), nullable=False, default='Poblacion Ward 1', index=True)
+    zone_name = db.Column(db.String(120), nullable=False, unique=True)
+    streets_or_landmarks = db.Column(db.String(255), nullable=True)
+    assigned_collector_name = db.Column(db.String(120), nullable=True)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<CollectionZone {self.zone_name} ({self.barangay})>"
+
+
 class CollectionSchedule(db.Model):
     """
-    Waste Collection Schedule Management (LinisLink PDF Module B):
-    - Organizes collection schedules by barangay zone, street, or designated area in Minglanilla
+    Waste Collection Schedule Management (P1):
+    - Organizes collection schedules by barangay zone, street, or designated area
     - Classifies schedules by waste type (Biodegradable, Recyclable, Residual Waste, Special Waste)
-    - Tracks schedule status (On Schedule, In Progress, Completed, Delayed)
+    - Tracks schedule status (On Schedule, In Progress, Completed, Delayed, Missed)
     """
     __tablename__ = 'collection_schedules'
 
@@ -334,20 +412,49 @@ class CollectionSchedule(db.Model):
     status = db.Column(db.String(40), nullable=False, default='On Schedule')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+    activities = db.relationship(
+        'CollectionActivity',
+        back_populates='schedule',
+        order_by='CollectionActivity.created_at.desc()'
+    )
+
     def __repr__(self):
         return f"<CollectionSchedule {self.barangay} ({self.area_name}) - {self.waste_type}>"
 
 
+class CollectionActivity(db.Model):
+    """
+    Historical log of scheduled, ongoing (In Progress), missed, delayed, and completed
+    waste collection activities (P1 & P6).
+    """
+    __tablename__ = 'collection_activities'
+
+    id = db.Column(db.Integer, primary_key=True)
+    schedule_id = db.Column(db.Integer, db.ForeignKey('collection_schedules.id'), nullable=True, index=True)
+    barangay = db.Column(db.String(80), nullable=False, default='Poblacion Ward 1', index=True)
+    zone_name = db.Column(db.String(120), nullable=False, index=True)
+    waste_type = db.Column(db.String(60), nullable=False)
+    activity_date = db.Column(db.Date, nullable=False, default=date.today, index=True)
+    status = db.Column(db.String(40), nullable=False, default='Scheduled', index=True)  # Scheduled, In Progress, Completed, Missed, Delayed
+    collector_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    collector_name = db.Column(db.String(120), nullable=True)
+    vehicle_unit = db.Column(db.String(60), nullable=True)
+    estimated_quantity = db.Column(db.String(80), nullable=True)
+    disposal_destination = db.Column(db.String(140), nullable=True, default='Minglanilla Materials Recovery Facility (MRF)')
+    notes = db.Column(db.Text, nullable=True)
+    recorded_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+    schedule = db.relationship('CollectionSchedule', back_populates='activities', foreign_keys=[schedule_id])
+    collector = db.relationship('User', foreign_keys=[collector_user_id])
+    recorded_by = db.relationship('User', foreign_keys=[recorded_by_user_id])
+
+    def __repr__(self):
+        return f"<CollectionActivity {self.zone_name} {self.activity_date} ({self.status})>"
+
+
 class SmsNotificationLog(db.Model):
-    """
-    Audit log of all Semaphore SMS transactions:
-    - OTP verifications ('otp')
-    - Place-based Waste Collection Reminders ('schedule_reminder')
-    - Waste Collection Schedule Changes ('schedule_update')
-    - Waste Collection Report Status Updates ('report_update')
-    - Barangay / Admin SMS Announcements ('announcement')
-    Prevents duplicate SMS notifications and tracks API acceptance vs. delivery errors.
-    """
+    """Audit log of all SMS transactions (OTP, schedule reminders/updates, report updates, announcements)."""
     __tablename__ = 'sms_notification_logs'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -372,9 +479,7 @@ class SmsNotificationLog(db.Model):
 
 
 class Announcement(db.Model):
-    """
-    Waste Segregation Information, Clean-Up Drives, and Community Announcements (LinisLink PDF Module G & 4.D).
-    """
+    """Waste Segregation Information, Clean-Up Drives, and Community Announcements (P7)."""
     __tablename__ = 'announcements'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -388,3 +493,23 @@ class Announcement(db.Model):
     def __repr__(self):
         return f"<Announcement {self.title}>"
 
+
+class UserActivityLog(db.Model):
+    """General system audit log of authentication, account/role changes, and operational actions (P5)."""
+    __tablename__ = 'user_activity_logs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
+    actor_name = db.Column(db.String(120), nullable=False, default='System')
+    actor_role = db.Column(db.String(30), nullable=False, default='guest')
+    action = db.Column(db.String(60), nullable=False, index=True)
+    target_type = db.Column(db.String(60), nullable=True)
+    target_id = db.Column(db.Integer, nullable=True)
+    details = db.Column(db.Text, nullable=True)
+    ip_address = db.Column(db.String(64), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+    user = db.relationship('User', back_populates='activity_logs', foreign_keys=[user_id])
+
+    def __repr__(self):
+        return f"<UserActivityLog {self.actor_name} {self.action}>"

@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="row g-4">
-    <div class="{% if current_user.is_authenticated and current_user.is_admin %}col-lg-8{% else %}col-12{% endif %}">
+    <div class="{% if current_user.is_authenticated and current_user.is_operations_staff %}col-lg-8{% else %}col-12{% endif %}">
         <div class="linis-card p-4 mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
                 <div>
@@ -42,7 +42,7 @@
                             <th>Schedule Day(s) &amp; Time</th>
                             <th>Assigned Collector</th>
                             <th>Status</th>
-                            {% if current_user.is_authenticated and (current_user.is_admin or current_user.is_personnel) %}
+                            {% if current_user.is_authenticated and (current_user.is_operations_staff or current_user.is_personnel) %}
                             <th class="text-end">Actions</th>
                             {% endif %}
                         </tr>
@@ -80,9 +80,9 @@
                                 <div class="small text-secondary">{{ s.vehicle_unit }}</div>
                             </td>
                             <td>
-                                <span class="badge-on-schedule">{{ s.status }}</span>
+                                <span class="badge {{ s.status | status_badge_class }}">{{ s.status }}</span>
                             </td>
-                            {% if current_user.is_authenticated and (current_user.is_admin or current_user.is_personnel) %}
+                            {% if current_user.is_authenticated and (current_user.is_operations_staff or current_user.is_personnel) %}
                             <td class="text-end">
                                 <div class="d-inline-flex flex-wrap gap-1 justify-content-end align-items-center">
                                     <form action="{{ url_for('main.update_schedule_status', schedule_id=s.id) }}" method="POST" class="d-inline">
@@ -92,9 +92,10 @@
                                             <option value="In Progress" {% if s.status == 'In Progress' %}selected{% endif %}>In Progress</option>
                                             <option value="Completed" {% if s.status == 'Completed' %}selected{% endif %}>Completed</option>
                                             <option value="Delayed" {% if s.status == 'Delayed' %}selected{% endif %}>Delayed</option>
+                                            <option value="Missed" {% if s.status == 'Missed' %}selected{% endif %}>Missed</option>
                                         </select>
                                     </form>
-                                    {% if current_user.is_admin %}
+                                    {% if current_user.is_operations_staff %}
                                     <form action="{{ url_for('main.send_schedule_sms', schedule_id=s.id) }}" method="POST" class="d-inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-xs btn-brand" title="Send SMS Reminder to verified residents in Barangay {{ s.barangay }}">
@@ -123,7 +124,7 @@
                         <tr>
                             <td colspan="6" class="text-center py-4 text-secondary">
                                 No collection schedules set for Barangay Poblacion Ward 1 yet.
-                                {% if current_user.is_authenticated and current_user.is_admin %}
+                                {% if current_user.is_authenticated and current_user.is_operations_staff %}
                                     Use the <strong>Quick Weekly Setup</strong> or form on the right to create your weekly schedule.
                                 {% endif %}
                             </td>
@@ -134,7 +135,99 @@
             </div>
         </div>
 
-        {% if current_user.is_authenticated and current_user.is_admin %}
+        <!-- Collection Activity Monitoring Log (Scheduled / Ongoing / Missed / Completed) -->
+        <div class="linis-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
+                <div>
+                    <h3 class="h6 fw-bold mb-0">
+                        <i class="bi bi-clipboard2-pulse-fill text-success me-2"></i>Collection Activities Monitoring
+                    </h3>
+                    <div class="small text-secondary">Track scheduled, ongoing, missed, delayed, and completed barangay collection runs</div>
+                </div>
+                <div class="d-flex flex-wrap gap-1 small">
+                    <span class="badge badge-on-schedule">{{ activity_counts.get('Scheduled', 0) if activity_counts is defined else 0 }} Scheduled</span>
+                    <span class="badge badge-status-inprogress">{{ activity_counts.get('In Progress', 0) if activity_counts is defined else 0 }} Ongoing</span>
+                    <span class="badge badge-status-completed">{{ activity_counts.get('Completed', 0) if activity_counts is defined else 0 }} Completed</span>
+                    <span class="badge badge-status-missed">{{ activity_counts.get('Missed', 0) if activity_counts is defined else 0 }} Missed</span>
+                </div>
+            </div>
+
+            {% if current_user.is_authenticated and (current_user.is_operations_staff or current_user.is_personnel) %}
+            <form action="{{ url_for('main.record_collection_activity') }}" method="POST" class="p-3 rounded-3 bg-light border mb-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="small fw-bold text-dark mb-2"><i class="bi bi-plus-circle text-success me-1"></i>Log Collection Activity Run</div>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <input type="text" name="zone_name" list="ward1ZoneList" class="form-control form-control-sm" placeholder="Zone / Street Area" required>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="waste_type" class="form-select form-select-sm">
+                            <option value="Biodegradable">Biodegradable</option>
+                            <option value="Residual Waste">Residual Waste</option>
+                            <option value="Recyclable">Recyclable</option>
+                            <option value="Special Waste">Special Waste</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="Completed">Completed</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Scheduled">Scheduled</option>
+                            <option value="Delayed">Delayed</option>
+                            <option value="Missed">Missed</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="date" name="activity_date" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" name="estimated_quantity" class="form-control form-control-sm" placeholder="Est. Volume / Weight (optional)">
+                    </div>
+                    <div class="col-md-5">
+                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="Activity notes / reason if missed or delayed">
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-brand btn-sm w-100">Record Activity</button>
+                    </div>
+                </div>
+            </form>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table class="linis-schedule-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Zone / Area</th>
+                            <th>Waste Type</th>
+                            <th>Collector &amp; Qty</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for act in recent_activities|default([]) %}
+                        <tr>
+                            <td class="small font-monospace">{{ act.activity_date }}</td>
+                            <td class="small fw-semibold text-dark">{{ act.zone_name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ act.waste_type }}</span></td>
+                            <td class="small text-secondary">
+                                {{ act.collector_name or 'Crew' }}
+                                {% if act.estimated_quantity %}<span class="text-dark">&bull; {{ act.estimated_quantity }}</span>{% endif %}
+                                {% if act.notes %}<div style="font-size: 0.72rem;">{{ act.notes }}</div>{% endif %}
+                            </td>
+                            <td><span class="badge {{ act.status | status_badge_class }}">{{ act.status }}</span></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-secondary small">No collection activities logged yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if current_user.is_authenticated and current_user.is_operations_staff %}
             {% for s in schedules %}
             <div class="modal fade" id="editScheduleModal{{ s.id }}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
@@ -163,7 +256,7 @@
                                     <div class="col-6">
                                         <label class="form-label small fw-bold">Status</label>
                                         <select name="status" class="form-select form-select-sm">
-                                            {% for st in ['On Schedule', 'In Progress', 'Completed', 'Delayed'] %}
+                                            {% for st in ['On Schedule', 'In Progress', 'Completed', 'Delayed', 'Missed'] %}
                                             <option value="{{ st }}" {% if s.status == st %}selected{% endif %}>{{ st }}</option>
                                             {% endfor %}
                                         </select>
@@ -262,8 +355,14 @@
         {% endif %}
     </div>
 
-    {% if current_user.is_authenticated and current_user.is_admin %}
+    {% if current_user.is_authenticated and current_user.is_operations_staff %}
     <div class="col-lg-4">
+        <datalist id="ward1ZoneList">
+            {% for z in zones|default([]) %}
+            <option value="{{ z.zone_name }}">
+            {% endfor %}
+        </datalist>
+
         <!-- Quick 1-Click Standard Weekly Plan for Poblacion Ward 1 -->
         <div class="linis-card p-4 mb-3 border-success" style="background: #f0fdf4;">
             <h3 class="h6 fw-bold mb-2 pb-2 border-bottom border-success-subtle">
@@ -326,7 +425,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-bold">Specific Zone / Street Description (Ward 1)</label>
-                    <input type="text" name="area_name" class="form-control form-control-sm" placeholder="e.g. Caballero St. / Public Market Perimeter" required>
+                    <input type="text" name="area_name" list="ward1ZoneList" class="form-control form-control-sm" placeholder="Select a zone or type street/purok" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-bold">Waste Type (RA 9003 Policy)</label>
@@ -393,6 +492,33 @@
                 </div>
                 <button type="submit" class="btn btn-brand w-100">
                     <i class="bi bi-calendar-plus me-1"></i>Publish Collection Schedule
+                </button>
+            </form>
+        </div>
+
+        <!-- Designated Collection Zones Management -->
+        <div class="linis-card p-4">
+            <h3 class="h6 fw-bold mb-2 pb-2 border-bottom">
+                <i class="bi bi-diagram-3-fill text-success me-1"></i>Barangay Zones &amp; Streets ({{ zones|length if zones is defined else 0 }})
+            </h3>
+            <ul class="list-unstyled small mb-3">
+                {% for z in zones|default([]) %}
+                <li class="py-1 border-bottom">
+                    <div class="fw-semibold text-dark">{{ z.zone_name }}</div>
+                    {% if z.streets_or_landmarks %}<div class="text-secondary" style="font-size: 0.74rem;">{{ z.streets_or_landmarks }}</div>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            <form action="{{ url_for('main.create_zone') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-2">
+                    <input type="text" name="zone_name" class="form-control form-control-sm" placeholder="New Zone / Purok Name" required>
+                </div>
+                <div class="mb-2">
+                    <input type="text" name="streets_or_landmarks" class="form-control form-control-sm" placeholder="Streets / Landmarks (optional)">
+                </div>
+                <button type="submit" class="btn btn-outline-success btn-sm w-100 fw-semibold">
+                    <i class="bi bi-plus-lg me-1"></i>Add Collection Zone
                 </button>
             </form>
         </div>

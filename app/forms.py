@@ -16,6 +16,12 @@ MINGLANILLA_BARANGAYS = [
     ('Poblacion Ward 1', 'Barangay Poblacion Ward 1')
 ]
 
+STAFF_ROLE_CHOICES = [
+    ('personnel', 'Waste Collector / Collection Personnel'),
+    ('officer', 'Barangay Administrator / Waste Management Officer'),
+    ('admin', 'System Administrator')
+]
+
 
 def _check_phone_duplicate(raw_phone, exclude_user_id=None):
     """Validates PH phone format and checks if normalized phone is already registered."""
@@ -47,6 +53,7 @@ class ResidentRegistrationForm(FlaskForm):
     email = StringField('Email Address', validators=[DataRequired(), Email(), Length(max=120)])
     username = StringField('Username', validators=[DataRequired(), Length(min=3, max=50)])
     barangay = SelectField('Barangay', choices=MINGLANILLA_BARANGAYS, default='Poblacion Ward 1', validators=[DataRequired()])
+    household_address = StringField('Purok / Street / Household Address (Optional)', validators=[Optional(), Length(max=200)])
     phone_number = StringField(
         'Philippine Mobile Number',
         validators=[DataRequired(message='A Philippine mobile number is required for SMS OTP verification.')]
@@ -76,13 +83,65 @@ class OtpVerificationForm(FlaskForm):
     submit = SubmitField('Verify Phone Number')
 
 
+class ForgotPasswordForm(FlaskForm):
+    """Initiates password recovery via registered email, username, or Philippine mobile number."""
+    identifier = StringField('Email, Username, or Mobile Number', validators=[
+        DataRequired(message='Please enter your registered email, username, or mobile number.'),
+        Length(max=120)
+    ])
+    submit = SubmitField('Send Recovery OTP')
+
+
+class ResetPasswordForm(FlaskForm):
+    """Completes password recovery using the 6-digit OTP and new password."""
+    otp_code = StringField('6-Digit Recovery OTP Code', validators=[
+        DataRequired(message='Please enter the 6-digit recovery OTP.'),
+        Length(min=6, max=6, message='OTP code must be exactly 6 digits.')
+    ])
+    new_password = PasswordField('New Password', validators=[
+        DataRequired(),
+        Length(min=6, message='Password must be at least 6 characters.')
+    ])
+    confirm_password = PasswordField('Confirm New Password', validators=[
+        DataRequired(),
+        EqualTo('new_password', message='Passwords must match.')
+    ])
+    submit = SubmitField('Reset Password')
+
+
+class ChangePasswordForm(FlaskForm):
+    """Allows authenticated users to change their password."""
+    current_password = PasswordField('Current Password', validators=[DataRequired()])
+    new_password = PasswordField('New Password', validators=[
+        DataRequired(),
+        Length(min=6, message='New password must be at least 6 characters.')
+    ])
+    confirm_password = PasswordField('Confirm New Password', validators=[
+        DataRequired(),
+        EqualTo('new_password', message='Passwords must match.')
+    ])
+    submit = SubmitField('Update Password')
+
+
 class UpdatePhoneForm(FlaskForm):
-    """Allows users to update their phone number and barangay in Account Settings."""
+    """Allows users to manage their profile (name, email, household address, phone, barangay) in Settings."""
+    full_name = StringField('Full Name', validators=[Optional(), Length(min=2, max=120)])
+    email = StringField('Email Address', validators=[Optional(), Email(), Length(max=120)])
+    household_address = StringField('Purok / Street / Household Address', validators=[Optional(), Length(max=200)])
     phone_number = StringField('Philippine Mobile Number (09XXXXXXXXX or +639XXXXXXXXX)', validators=[
         DataRequired(message='Mobile number is required.')
     ])
     barangay = SelectField('Barangay', choices=MINGLANILLA_BARANGAYS, default='Poblacion Ward 1', validators=[Optional()])
-    submit = SubmitField('Update Number & Send OTP')
+    submit = SubmitField('Save Profile & Verify Phone')
+
+    def validate_email(self, field):
+        if field.data:
+            uid = current_user.id if current_user.is_authenticated else None
+            q = User.query.filter_by(email=field.data.lower().strip())
+            if uid is not None:
+                q = q.filter(User.id != uid)
+            if q.first():
+                raise ValidationError('This email address is already registered to another account.')
 
     def validate_phone_number(self, field):
         uid = current_user.id if current_user.is_authenticated else None
@@ -91,10 +150,10 @@ class UpdatePhoneForm(FlaskForm):
 
 class ReportSubmissionForm(FlaskForm):
     """
-    Streamlined waste report submission form allowing residents of Minglanilla (Poblacion pilot area)
-    to simply pinpoint full garbage bins on a GIS map and optionally attach a photo.
+    Waste report submission form allowing residents of Barangay Poblacion Ward 1, Minglanilla
+    to pinpoint full garbage bins on a GIS map and attach details and an optional photo.
     """
-    title = StringField('Report Title', validators=[
+    title = StringField('Concern Title', validators=[
         Optional(),
         Length(max=140)
     ])
@@ -106,11 +165,12 @@ class ReportSubmissionForm(FlaskForm):
         ('Scattered Waste', 'Scattered Waste Around Bin Area'),
         ('Other Waste Concern', 'Other Waste-Related Concern')
     ], default='Full Garbage Bin', validators=[Optional()])
+    zone_name = StringField('Barangay Zone / Purok', validators=[Optional(), Length(max=120)])
     location_description = StringField('Location in Barangay Poblacion Ward 1, Minglanilla (Auto-detected)', validators=[
         Optional(),
         Length(max=250)
     ])
-    description = TextAreaField('Optional Remarks', validators=[
+    description = TextAreaField('Description / Remarks', validators=[
         Optional(),
         Length(max=1000)
     ])
@@ -143,10 +203,7 @@ class ReportSubmissionForm(FlaskForm):
 
 
 class PersonnelMarkReportForm(FlaskForm):
-    """
-    Form used by Garbage Collection Personnel to mark a reported garbage bin
-    as In Progress, Cleaned, or Collected on the GIS system.
-    """
+    """Form used by Garbage Collection Personnel to mark a reported bin as In Progress, Cleaned, or Collected."""
     resolution_status = SelectField('Mark Bin Status As', choices=[
         ('In Progress', 'Mark as In Progress (Collection Crew En Route)'),
         ('Collected', 'Mark as Collected (Garbage bin emptied / collected)'),
@@ -163,14 +220,15 @@ class PersonnelMarkReportForm(FlaskForm):
 
 
 class CreatePersonnelForm(FlaskForm):
-    """Admin form to register a new garbage collection personnel account."""
-    full_name = StringField('Personnel Full Name', validators=[DataRequired(), Length(min=2, max=120)])
+    """System Admin form to register a new staff account (Collector, Waste Management Officer, or System Admin)."""
+    full_name = StringField('Staff Full Name', validators=[DataRequired(), Length(min=2, max=120)])
     email = StringField('Email Address', validators=[DataRequired(), Email(), Length(max=120)])
     username = StringField('Username', validators=[DataRequired(), Length(min=3, max=50)])
+    role = SelectField('Account Role', choices=STAFF_ROLE_CHOICES, default='personnel', validators=[Optional()])
     phone_number = StringField('Philippine Mobile Number (09XXXXXXXXX or +639XXXXXXXXX)', validators=[DataRequired()])
     assigned_area = SelectField('Assigned Barangay / Route Zone', choices=MINGLANILLA_BARANGAYS, default='Poblacion Ward 1', validators=[Optional()])
     password = PasswordField('Initial Password', validators=[DataRequired(), Length(min=6)])
-    submit = SubmitField('Register Garbage Collector')
+    submit = SubmitField('Create Staff Account')
 
     def validate_email(self, field):
         if User.query.filter_by(email=field.data.lower().strip()).first():

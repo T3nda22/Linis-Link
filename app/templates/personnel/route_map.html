@@ -14,9 +14,11 @@
                     </p>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <select id="personnelMapFilter" class="form-select form-select-sm" style="min-width: 210px;">
+                    <select id="personnelMapFilter" class="form-select form-select-sm" style="min-width: 220px;">
                         <option value="all" {% if current_status == 'all' %}selected{% endif %}>Show All Markers</option>
-                        <option value="Outstanding" {% if current_status == 'Outstanding' %}selected{% endif %}>Outstanding Only (Pending)</option>
+                        <option value="Outstanding" {% if current_status == 'Outstanding' %}selected{% endif %}>All Outstanding (Active)</option>
+                        <option value="Assigned" {% if current_status == 'Assigned' %}selected{% endif %}>Assigned</option>
+                        <option value="In Progress" {% if current_status == 'In Progress' %}selected{% endif %}>In Progress</option>
                         <option value="Addressed" {% if current_status == 'Addressed' %}selected{% endif %}>Addressed (Cleaned &amp; Collected)</option>
                         <option value="Collected" {% if current_status == 'Collected' %}selected{% endif %}>Marked as Collected</option>
                         <option value="Cleaned" {% if current_status == 'Cleaned' %}selected{% endif %}>Marked as Cleaned</option>

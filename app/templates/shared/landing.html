@@ -13,7 +13,7 @@
                 <div class="linis-kpi-title">Total Reports</div>
                 <div class="linis-kpi-row">
                     <div class="linis-kpi-num">{{ total_reports }}</div>
-                    <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>12%</span>
+                    <span class="linis-kpi-trend up-green">Ward 1</span>
                 </div>
             </div>
         </div>
@@ -29,7 +29,7 @@
                 <div class="linis-kpi-title">Pending</div>
                 <div class="linis-kpi-row">
                     <div class="linis-kpi-num">{{ pending_count if pending_count is defined else outstanding_reports }}</div>
-                    <span class="linis-kpi-trend up-orange"><i class="bi bi-arrow-up-short"></i>5%</span>
+                    <span class="linis-kpi-trend up-orange">Active</span>
                 </div>
             </div>
         </div>
@@ -45,7 +45,7 @@
                 <div class="linis-kpi-title">In Progress</div>
                 <div class="linis-kpi-row">
                     <div class="linis-kpi-num">{{ in_progress_count if in_progress_count is defined else 0 }}</div>
-                    <span class="linis-kpi-trend up-blue"><i class="bi bi-arrow-up-short"></i>2%</span>
+                    <span class="linis-kpi-trend up-blue">En Route</span>
                 </div>
             </div>
         </div>
@@ -61,7 +61,7 @@
                 <div class="linis-kpi-title">Completed</div>
                 <div class="linis-kpi-row">
                     <div class="linis-kpi-num">{{ completed_count if completed_count is defined else addressed_reports }}</div>
-                    <span class="linis-kpi-trend up-green"><i class="bi bi-arrow-up-short"></i>8%</span>
+                    <span class="linis-kpi-trend up-green">Resolved</span>
                 </div>
             </div>
         </div>

@@ -1,42 +1,49 @@
-# A Proposed Waste Management System for Minglanilla, Cebu (ECO TRACK)
-### Community Reporting & GIS-Based Waste Monitoring System — Piloted in Minglanilla Poblacion
+# LinisLink (ECO TRACK): A Proposed Waste Management System for Minglanilla, Cebu
+### Community-Based Waste Collection & GIS Monitoring System — Piloted in Barangay Poblacion Ward 1, Minglanilla, Cebu
 
-> **Capstone Research Alignment (Deliverables No. 1 & No. 2):**
-> This system implements the software-only community reporting and Geographic Information System (GIS) visualization platform described in **"A Proposed Waste Management System for Minglanilla, Cebu"**.
-
----
-
-## 1. System Overview & Research Alignment
-
-Based on the **Review of Related Literature Synthesis (Deliverable No. 2)** and **Scope and Limitations (Deliverable No. 1)**, this web-based system removes expensive IoT/RFID hardware dependencies by turning citizen observation into location-tagged, map-based waste reports:
-
-1. **Reporting of Waste Concerns by Residents:** Residents pinpoint on an interactive GIS map the location of garbage bins that are full and in need of cleaning or collection, and submit these reports directly through the application.
-2. **Recording of Waste-Related Information:** The system records each report's **location** (coordinates and street/landmark address), **photo**, **time submitted**, and **status**.
-3. **Shared GIS-Based Map Visualization:** System administrators and garbage collection personnel view the submitted reports as markers on the **same GIS-based map** (`Leaflet.js` + `OpenStreetMap`).
-4. **Updating of Report Status by Garbage Collection Personnel:** Garbage collection personnel mark reported bins as **`Collected`** or **`Cleaned`**, which updates the report's status on the map.
-5. **Monitoring of Concerns by Administrators:** System administrators monitor all reported concerns, tracking which reports remain **Outstanding (`Pending`)** and which have been **Addressed (`Collected` / `Cleaned`)**.
-6. **Geographical Coverage:** Coverage is limited to the Municipality of Minglanilla, Cebu, with piloting focused on **Minglanilla Poblacion (Wards 1–4)**.
+> **Capstone Research Alignment (Deliverables No. 1, No. 2, No. 3 & Student Project Guide):**
+> Software-only community waste reporting, collection scheduling, personnel assignment, and GIS visualization platform (`Leaflet.js` + `OpenStreetMap`) without IoT/RFID hardware, real-time vehicle GPS tracking, or automated route optimization.
 
 ---
 
-## 2. Pre-Configured Test Credentials
+## 1. Core System Modules & Workflow
 
-You can switch between all 3 roles anytime using the **Demo Switcher** dropdown in the top navigation bar, or sign in with:
+1. **Waste Collection Schedule & Monitoring (P1):** Create, edit, and delete recurring weekly or dated schedules organized by Barangay Poblacion Ward 1 zones/streets and RA 9003 waste types (`Biodegradable`, `Recyclable`, `Residual Waste`, `Special Waste`); log and monitor `Scheduled`, `In Progress`, `Completed`, `Delayed`, and `Missed` collection activities with place-based SMS reminders.
+2. **GIS-Based Waste Concern Reporting (P2):** Residents pinpoint full or overflowing bins inside the server-validated Barangay Poblacion Ward 1 boundary, capturing coordinates, zone/landmark, title, description, optional verified photo, timestamp, and status on a shared GIS map.
+3. **Full Report Lifecycle & Officer Assignment (P3 & P4):**
+   `Resident Submits (Pending Review)` → `Waste Management Officer Reviews / Approves / Rejects` → `Assigns Garbage Collector (Assigned)` → `Collector Updates Status (In Progress → Collected / Cleaned)` → `Monitoring Summaries & Audit Trail`.
+4. **User & Account Management (P5):** 4-role RBAC (`admin`, `officer`, `personnel`, `resident`), PH phone SMS OTP verification, OTP-based Password Recovery (`/auth/forgot-password`), Profile & Change Password (`/settings`), and System/User Activity Logs (`/admin/audit-log`).
+5. **Dashboard, Analytics & Exports (P6):** Real-time totals for residents, reports, pending vs. addressed concerns, and collection activities; summaries by **zone**, **date**, and **waste category**; printable reports and downloadable CSV export (`/analytics/export.csv`).
+6. **Waste Segregation Information & Announcements (P7):** Publicly accessible RA 9003 waste segregation guide and community announcements (`/announcements`).
+
+---
+
+## 2. Pre-Configured Staff Accounts (4 Stakeholder Roles)
 
 | Stakeholder Role | Email | Password | Primary Portal |
 |---|---|---|---|
-| **Resident / Community Member** | `juan.delacruz@gmail.com` | `ResidentPass123!` | `/resident/dashboard` |
-| **Garbage Collection Personnel** | `collector1@ecotrack.ph` | `CollectorPass123!` | `/personnel/dashboard` |
-| **System Administrator** | `admin@ecotrack.ph` | `AdminPass123!` | `/admin/dashboard` |
+| **1. System Administrator** | `admin@ecotrack.ph` | `AdminPass123!` | `/admin/dashboard` & `/admin/users` |
+| **2. Barangay Admin / Waste Management Officer** | `officer@ecotrack.ph` | `OfficerPass123!` | `/admin/dashboard` & `/admin/reports` |
+| **3. Waste Collector / Personnel** | `collector1@ecotrack.ph` | `CollectorPass123!` | `/personnel/dashboard` |
+| **3. Waste Collector / Personnel (2)** | `collector2@ecotrack.ph` | `CollectorPass123!` | `/personnel/dashboard` |
+| **4. Resident / Household** | *(Register at `/auth/register` or use Guest Mode)* | — | `/resident/dashboard` |
 
 ---
 
-## 3. Running the System
+## 3. Setup & Running Locally
 
 ```powershell
-cd C:\Users\User\.gemini\antigravity\scratch\eco_track
-.\.venv\Scripts\python.exe seed_data.py
-.\.venv\Scripts\python.exe run.py
+cd C:\Users\User\Desktop\LinisLink\Linis-Link
+copy .env.example .env
+# Edit .env with your own SECRET_KEY and SMS gateway credentials (never commit .env!)
+pip install -r requirements.txt
+python seed_data.py
+python run.py
 ```
 
-Then open **http://127.0.0.1:5000** in your browser.
+Open **http://127.0.0.1:5000** in your browser.
+
+To run the automated test suite:
+```powershell
+python test_app.py
+```

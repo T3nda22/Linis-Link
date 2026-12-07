@@ -1,17 +1,24 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+import csv
+import io
+from collections import OrderedDict
+from datetime import datetime, date, timedelta
+from flask import Blueprint, render_template, request, redirect, url_for, flash, Response
 from flask_login import current_user, login_required
 from app.models import (
-    db, User, WasteReport, CollectionSchedule,
-    Announcement, ReportStatusHistory, SmsNotificationLog, Notification
+    db, User, WasteReport, CollectionSchedule, CollectionZone,
+    CollectionActivity, Announcement, ReportStatusHistory,
+    SmsNotificationLog, Notification,
+    OUTSTANDING_REPORT_STATUSES, ADDRESSED_REPORT_STATUSES, REJECTED_REPORT_STATUSES
 )
-from app.forms import UpdatePhoneForm, MINGLANILLA_BARANGAYS
+from app.forms import UpdatePhoneForm, ChangePasswordForm, MINGLANILLA_BARANGAYS
 from app.routes.auth import issue_and_send_otp, redirect_by_role
+from app.utils.security import operations_required, log_user_activity
 from app.utils.geo import POBLACION_LANDMARKS
 from app.utils.sms import (
     normalize_ph_phone,
     build_collection_reminder_sms,
-    send_sms_via_gateway,
     is_sms_gateway_configured,
+    get_sms_provider,
     places_match,
     sendScheduleReminder,
     sendScheduleUpdate,
@@ -19,6 +26,9 @@ from app.utils.sms import (
 )
 
 main_bp = Blueprint('main', __name__)
+
+VALID_SCHEDULE_STATUSES = ('On Schedule', 'In Progress', 'Completed', 'Delayed', 'Missed')
+VALID_ACTIVITY_STATUSES = ('Scheduled', 'In Progress', 'Completed', 'Delayed', 'Missed')
 
 
 def _get_default_schedules():
@@ -33,15 +43,10 @@ def _get_default_announcements():
 
 def dispatch_schedule_sms_reminders(schedule):
     """
-    Automatically identifies verified residents whose registered place/barangay matches
-    `schedule.barangay` (using strict place-based matching, e.g., 'Poblacion Ward 1' only
-    notifies numbers associated with 'Poblacion Ward 1'), prevents duplicate notifications
-    for the same schedule, and sends SMS reminders via Semaphore.
+    Identifies verified residents whose registered place/barangay matches `schedule.barangay`,
+    prevents duplicate notifications for the same schedule, and sends SMS reminders.
     """
-    all_residents = User.query.filter_by(
-        role='resident',
-        account_status='active'
-    ).all()
+    all_residents = User.query.filter_by(role='resident', account_status='active').all()
 
     matched_residents = [
         r for r in all_residents
@@ -91,11 +96,15 @@ def index():
 
     reports = WasteReport.query.order_by(WasteReport.submission_timestamp.desc()).limit(30).all()
     total_reports = WasteReport.query.count()
-    pending_count = WasteReport.query.filter_by(current_status='Pending').count()
+    pending_count = WasteReport.query.filter(
+        WasteReport.current_status.in_(['Submitted', 'Pending', 'Pending Review', 'Approved', 'Assigned'])
+    ).count()
     in_progress_count = WasteReport.query.filter_by(current_status='In Progress').count()
-    outstanding_reports = pending_count + in_progress_count
+    outstanding_reports = WasteReport.query.filter(
+        WasteReport.current_status.in_(OUTSTANDING_REPORT_STATUSES)
+    ).count()
     addressed_reports = WasteReport.query.filter(
-        WasteReport.current_status.in_(['Collected', 'Cleaned', 'Completed'])
+        WasteReport.current_status.in_(ADDRESSED_REPORT_STATUSES)
     ).count()
 
     schedules = _get_default_schedules()
@@ -114,18 +123,33 @@ def index():
     )
 
 
+@main_bp.route('/notifications')
+@login_required
+def all_notifications():
+    """Unified in-app notifications feed accessible to ALL 4 authenticated roles."""
+    notifs = Notification.query.filter_by(recipient_user_id=current_user.id).order_by(
+        Notification.created_timestamp.desc()
+    ).all()
+
+    for n in notifs:
+        n.read_status = True
+    db.session.commit()
+
+    return render_template('shared/notifications.html', notifications=notifs)
+
+
 @main_bp.route('/schedules', methods=['GET', 'POST'])
 @login_required
 def schedules():
     """
-    Role-Based Waste Collection Schedule Management & SMS Reminder Dispatch:
-    - ADMIN: Create/manage schedules and dispatch SMS reminders to verified barangay residents.
-    - GARBAGE COLLECTOR: View assigned schedules/areas and update collection status.
-    - RESIDENT: View upcoming schedules for their registered barangay.
+    Role-Based Waste Collection Schedule, Zone & Collection Activity Management (P1):
+    - OFFICER / ADMIN: Create/edit/delete schedules, manage zones, log collection runs, dispatch SMS reminders.
+    - GARBAGE COLLECTOR: View schedules, update schedule run status (On Schedule/In Progress/Completed/Delayed/Missed), log activities.
+    - RESIDENT: View upcoming schedules and collection activity status for Barangay Poblacion Ward 1.
     """
     if request.method == 'POST':
-        if not current_user.is_admin:
-            flash('Access denied. Only administrators can create or modify collection schedules.', 'danger')
+        if not current_user.is_operations_staff:
+            flash('Access denied. Only Waste Management Officers and Administrators can create or modify collection schedules.', 'danger')
             return redirect(url_for('main.schedules'))
 
         barangay = request.form.get('barangay', 'Poblacion Ward 1').strip() or 'Poblacion Ward 1'
@@ -138,6 +162,8 @@ def schedules():
         assigned_personnel = request.form.get('assigned_personnel', 'Danilo Santos').strip()
         vehicle_unit = request.form.get('vehicle_unit', 'Truck MGL-01').strip()
         status = request.form.get('status', 'On Schedule').strip()
+        if status not in VALID_SCHEDULE_STATUSES:
+            status = 'On Schedule'
         auto_sms = request.form.get('send_sms_now') == '1'
 
         is_weekly = (schedule_type == 'weekly')
@@ -172,6 +198,27 @@ def schedules():
                 status=status
             )
             db.session.add(sched)
+            db.session.flush()
+
+            # Log initial scheduled activity entry
+            db.session.add(CollectionActivity(
+                schedule_id=sched.id,
+                barangay=barangay,
+                zone_name=area_name,
+                waste_type=waste_type,
+                activity_date=date.today(),
+                status='Scheduled' if status == 'On Schedule' else status,
+                collector_name=assigned_personnel,
+                vehicle_unit=vehicle_unit,
+                notes=f'Schedule published ({collection_day} at {collection_time}).',
+                recorded_by_user_id=current_user.id
+            ))
+            log_user_activity(
+                'schedule_create',
+                f'Created collection schedule for {area_name} ({waste_type}, {collection_day}).',
+                target_type='CollectionSchedule',
+                target_id=sched.id
+            )
             db.session.commit()
 
             if auto_sms:
@@ -197,23 +244,38 @@ def schedules():
             return redirect(url_for('main.schedules'))
 
     all_schedules = _get_default_schedules()
-    personnel_list = User.query.filter_by(role='personnel').all()
+    zones = CollectionZone.query.filter_by(is_active=True).order_by(CollectionZone.zone_name.asc()).all()
+    recent_activities = CollectionActivity.query.order_by(
+        CollectionActivity.activity_date.desc(),
+        CollectionActivity.created_at.desc()
+    ).limit(20).all()
+    personnel_list = User.query.filter_by(role='personnel', account_status='active').all()
+
     sms_logs = []
-    if current_user.is_admin:
+    if current_user.is_operations_staff:
         sms_logs = SmsNotificationLog.query.filter(
             SmsNotificationLog.message_type.in_(['schedule_reminder', 'schedule_update'])
-        ).order_by(
-            SmsNotificationLog.created_at.desc()
-        ).limit(15).all()
+        ).order_by(SmsNotificationLog.created_at.desc()).limit(15).all()
     elif current_user.is_resident:
         sms_logs = SmsNotificationLog.query.filter(
             SmsNotificationLog.user_id == current_user.id,
             SmsNotificationLog.message_type.in_(['schedule_reminder', 'schedule_update'])
         ).order_by(SmsNotificationLog.created_at.desc()).limit(10).all()
 
+    activity_counts = {
+        'Scheduled': CollectionActivity.query.filter_by(status='Scheduled').count(),
+        'In Progress': CollectionActivity.query.filter_by(status='In Progress').count(),
+        'Completed': CollectionActivity.query.filter_by(status='Completed').count(),
+        'Missed': CollectionActivity.query.filter_by(status='Missed').count(),
+        'Delayed': CollectionActivity.query.filter_by(status='Delayed').count(),
+    }
+
     return render_template(
         'shared/schedules.html',
         schedules=all_schedules,
+        zones=zones,
+        recent_activities=recent_activities,
+        activity_counts=activity_counts,
         personnel_list=personnel_list,
         barangay_choices=MINGLANILLA_BARANGAYS,
         sms_logs=sms_logs,
@@ -221,14 +283,115 @@ def schedules():
     )
 
 
-@main_bp.route('/schedules/<int:schedule_id>/send-sms', methods=['POST'])
+@main_bp.route('/zones', methods=['POST'])
 @login_required
-def send_schedule_sms(schedule_id):
-    """Admin action to trigger SMS reminders to verified residents in the schedule's barangay."""
-    if not current_user.is_admin:
-        flash('Access denied. Administrator privileges required to dispatch SMS reminders.', 'danger')
+@operations_required
+def create_zone():
+    """Creates a designated barangay collection zone/street within Barangay Poblacion Ward 1."""
+    zone_name = (request.form.get('zone_name') or '').strip()
+    streets = (request.form.get('streets_or_landmarks') or '').strip()
+    collector = (request.form.get('assigned_collector_name') or '').strip() or None
+
+    if not zone_name:
+        flash('Please provide a zone or street name.', 'danger')
         return redirect(url_for('main.schedules'))
 
+    if CollectionZone.query.filter_by(zone_name=zone_name).first():
+        flash(f'Collection zone "{zone_name}" already exists.', 'warning')
+        return redirect(url_for('main.schedules'))
+
+    zone = CollectionZone(
+        barangay='Poblacion Ward 1',
+        zone_name=zone_name,
+        streets_or_landmarks=streets,
+        assigned_collector_name=collector
+    )
+    db.session.add(zone)
+    db.session.flush()
+    log_user_activity(
+        'zone_create',
+        f'Added collection zone "{zone_name}" in Barangay Poblacion Ward 1.',
+        target_type='CollectionZone',
+        target_id=zone.id
+    )
+    db.session.commit()
+    flash(f'Collection zone "{zone_name}" added!', 'success')
+    return redirect(url_for('main.schedules'))
+
+
+@main_bp.route('/schedules/activities', methods=['POST'])
+@login_required
+def record_collection_activity():
+    """
+    Logs an individual scheduled, ongoing (In Progress), missed, delayed, or completed
+    waste collection activity with optional quantity and disposal facility notes.
+    Accessible by Officers, Administrators, and Collection Personnel.
+    """
+    if not (current_user.is_operations_staff or current_user.is_personnel):
+        flash('Access denied. Only authorized staff can record collection activities.', 'danger')
+        return redirect(url_for('main.schedules'))
+
+    schedule_id = request.form.get('schedule_id', type=int)
+    sched = db.session.get(CollectionSchedule, schedule_id) if schedule_id else None
+
+    zone_name = (request.form.get('zone_name') or (sched.area_name if sched else '')).strip()
+    waste_type = (request.form.get('waste_type') or (sched.waste_type if sched else 'Residual Waste')).strip()
+    status = (request.form.get('status') or 'Completed').strip()
+    if status not in VALID_ACTIVITY_STATUSES:
+        status = 'Completed'
+
+    date_str = (request.form.get('activity_date') or '').strip()
+    try:
+        act_date = datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else date.today()
+    except ValueError:
+        act_date = date.today()
+
+    collector_name = (request.form.get('collector_name') or (sched.assigned_personnel if sched else current_user.full_name)).strip()
+    vehicle_unit = (request.form.get('vehicle_unit') or (sched.vehicle_unit if sched else 'Truck MGL-01')).strip()
+    estimated_qty = (request.form.get('estimated_quantity') or '').strip() or None
+    destination = (request.form.get('disposal_destination') or 'Minglanilla Materials Recovery Facility (MRF)').strip()
+    notes = (request.form.get('notes') or '').strip() or None
+
+    if not zone_name:
+        flash('Please specify a zone or collection area.', 'danger')
+        return redirect(url_for('main.schedules'))
+
+    activity = CollectionActivity(
+        schedule_id=sched.id if sched else None,
+        barangay=sched.barangay if sched else 'Poblacion Ward 1',
+        zone_name=zone_name,
+        waste_type=waste_type,
+        activity_date=act_date,
+        status=status,
+        collector_user_id=current_user.id if current_user.is_personnel else None,
+        collector_name=collector_name,
+        vehicle_unit=vehicle_unit,
+        estimated_quantity=estimated_qty,
+        disposal_destination=destination,
+        notes=notes,
+        recorded_by_user_id=current_user.id
+    )
+    db.session.add(activity)
+    if sched:
+        sched.status = 'On Schedule' if status == 'Scheduled' else status
+    db.session.flush()
+    log_user_activity(
+        'collection_activity_logged',
+        f'Recorded {status} collection activity for {zone_name} ({waste_type}, {act_date}).',
+        target_type='CollectionActivity',
+        target_id=activity.id
+    )
+    db.session.commit()
+
+    flash(f'Collection activity for {zone_name} logged as "{status}".', 'success')
+    return redirect(url_for('main.schedules'))
+
+
+@main_bp.route('/schedules/<int:schedule_id>/send-sms', methods=['POST'])
+@login_required
+@operations_required
+def send_schedule_sms(schedule_id):
+    """Officer / Admin action to trigger SMS reminders to verified residents in the schedule's barangay."""
     sched = CollectionSchedule.query.get_or_404(schedule_id)
     summary = dispatch_schedule_sms_reminders(sched)
 
@@ -241,7 +404,7 @@ def send_schedule_sms(schedule_id):
     elif summary['logged_no_gateway'] > 0:
         flash(
             f"Identified {summary['logged_no_gateway']} verified resident(s) in Barangay {sched.barangay} and recorded in SMS Log, "
-            f"but no carrier SMS was sent because SMS_API_KEY is not configured in .env. "
+            f"but no carrier SMS was sent because gateway credentials are not configured in .env. "
             f"(Skipped: {summary['skipped_duplicate']} duplicate, {summary['skipped_unverified']} unverified).",
             'warning'
         )
@@ -262,27 +425,59 @@ def send_schedule_sms(schedule_id):
 @main_bp.route('/schedules/<int:schedule_id>/status', methods=['POST'])
 @login_required
 def update_schedule_status(schedule_id):
-    """Allows Admin or Garbage Collector to update a collection schedule status (and optionally date/time), triggering place-based SMS schedule updates."""
-    if not (current_user.is_admin or current_user.is_personnel):
-        flash('Access denied. Only administrators and garbage collectors can update schedule statuses.', 'danger')
+    """
+    Allows Officer/Admin or Garbage Collector to update a schedule's collection status
+    (On Schedule, In Progress, Completed, Delayed, Missed) and automatically logs a CollectionActivity.
+    Only Officers/Admins may alter schedule date/time here; personnel can update status only.
+    """
+    if not (current_user.is_operations_staff or current_user.is_personnel):
+        flash('Access denied. Only officers, administrators, and garbage collectors can update schedule statuses.', 'danger')
         return redirect(url_for('main.schedules'))
 
     sched = CollectionSchedule.query.get_or_404(schedule_id)
     new_status = request.form.get('status', sched.status).strip()
+    if new_status not in VALID_SCHEDULE_STATUSES:
+        flash('Invalid collection status selected.', 'danger')
+        return redirect(url_for('main.schedules'))
+
     new_day = request.form.get('collection_day', '').strip()
     new_time = request.form.get('collection_time', '').strip()
     notify_sms = request.form.get('notify_sms', '1') != '0'
 
     changed = False
-    if new_day and new_day != sched.collection_day:
-        sched.collection_day = new_day
-        changed = True
-    if new_time and new_time != sched.collection_time:
-        sched.collection_time = new_time
-        changed = True
-    if new_status and new_status != sched.status:
+    if current_user.is_operations_staff:
+        if new_day and new_day != sched.collection_day:
+            sched.collection_day = new_day
+            changed = True
+        if new_time and new_time != sched.collection_time:
+            sched.collection_time = new_time
+            changed = True
+
+    if new_status != sched.status:
         sched.status = new_status
         changed = True
+
+    # Record historical collection activity run whenever status is updated
+    if changed:
+        db.session.add(CollectionActivity(
+            schedule_id=sched.id,
+            barangay=sched.barangay,
+            zone_name=sched.area_name,
+            waste_type=sched.waste_type,
+            activity_date=date.today(),
+            status='Scheduled' if new_status == 'On Schedule' else new_status,
+            collector_user_id=current_user.id if current_user.is_personnel else None,
+            collector_name=sched.assigned_personnel,
+            vehicle_unit=sched.vehicle_unit,
+            notes=f'Schedule status updated to {new_status} by {current_user.full_name}.',
+            recorded_by_user_id=current_user.id
+        ))
+        log_user_activity(
+            'schedule_status_update',
+            f'Updated schedule "{sched.area_name}" status to {new_status}.',
+            target_type='CollectionSchedule',
+            target_id=sched.id
+        )
 
     db.session.commit()
 
@@ -290,12 +485,12 @@ def update_schedule_status(schedule_id):
         upd_res = sendScheduleUpdate(sched)
         if upd_res['sent_count'] > 0:
             flash(
-                f"Schedule for Barangay {sched.barangay} updated to '{sched.status}' and {upd_res['sent_count']} Semaphore SMS update(s) dispatched to verified recipients in {sched.barangay}.",
+                f"Schedule for Barangay {sched.barangay} updated to '{sched.status}' and {upd_res['sent_count']} SMS update(s) dispatched.",
                 'success'
             )
         else:
             flash(
-                f"Schedule for {sched.area_name} updated to '{sched.status}' (SMS update logged for {upd_res['matched_residents']} resident(s) in {sched.barangay}).",
+                f"Schedule for {sched.area_name} updated to '{sched.status}' (activity logged; {upd_res['matched_residents']} resident(s) in {sched.barangay}).",
                 'info'
             )
     else:
@@ -305,12 +500,9 @@ def update_schedule_status(schedule_id):
 
 @main_bp.route('/schedules/<int:schedule_id>/edit', methods=['POST'])
 @login_required
+@operations_required
 def edit_schedule(schedule_id):
-    """Admin route to update a garbage collection schedule's date/days, time, area, or status and notify verified residents in that place via SMS."""
-    if not current_user.is_admin:
-        flash('Access denied. Only administrators can edit collection schedules.', 'danger')
-        return redirect(url_for('main.schedules'))
-
+    """Officer / Admin route to edit a collection schedule and notify verified residents via SMS."""
     sched = CollectionSchedule.query.get_or_404(schedule_id)
     sched.barangay = request.form.get('barangay', sched.barangay).strip() or sched.barangay
     sched.area_name = request.form.get('area_name', sched.area_name).strip() or sched.area_name
@@ -330,18 +522,27 @@ def edit_schedule(schedule_id):
     sched.collection_time = request.form.get('collection_time', sched.collection_time).strip() or sched.collection_time
     sched.assigned_personnel = request.form.get('assigned_personnel', sched.assigned_personnel).strip() or sched.assigned_personnel
     sched.vehicle_unit = request.form.get('vehicle_unit', sched.vehicle_unit).strip() or sched.vehicle_unit
-    sched.status = request.form.get('status', sched.status).strip() or sched.status
+    new_status = request.form.get('status', sched.status).strip() or sched.status
+    if new_status in VALID_SCHEDULE_STATUSES:
+        sched.status = new_status
+
+    log_user_activity(
+        'schedule_edit',
+        f'Edited schedule #{sched.id} ({sched.area_name}, {sched.collection_day}, {sched.status}).',
+        target_type='CollectionSchedule',
+        target_id=sched.id
+    )
     db.session.commit()
 
     upd_res = sendScheduleUpdate(sched)
     if upd_res['sent_count'] > 0:
         flash(
-            f"Schedule for Barangay {sched.barangay} updated and {upd_res['sent_count']} SMS notification(s) sent to verified recipients in {sched.barangay}!",
+            f"Schedule for Barangay {sched.barangay} updated and {upd_res['sent_count']} SMS notification(s) sent!",
             'success'
         )
     else:
         flash(
-            f"Schedule for Barangay {sched.barangay} updated ({upd_res['matched_residents']} verified resident(s) in {sched.barangay} logged).",
+            f"Schedule for Barangay {sched.barangay} updated ({upd_res['matched_residents']} verified resident(s) logged).",
             'info'
         )
     return redirect(url_for('main.schedules'))
@@ -349,60 +550,58 @@ def edit_schedule(schedule_id):
 
 @main_bp.route('/schedules/<int:schedule_id>/delete', methods=['POST'])
 @login_required
+@operations_required
 def delete_schedule(schedule_id):
-    """Admin route to delete a collection schedule safely while keeping SMS audit history."""
-    if not current_user.is_admin:
-        flash('Access denied. Only administrators can delete collection schedules.', 'danger')
-        return redirect(url_for('main.schedules'))
-
+    """Officer / Admin route to delete a collection schedule safely while keeping audit/activity history."""
     sched = CollectionSchedule.query.get_or_404(schedule_id)
     SmsNotificationLog.query.filter_by(schedule_id=sched.id).update({'schedule_id': None})
+    CollectionActivity.query.filter_by(schedule_id=sched.id).update({'schedule_id': None})
+    label = f"{sched.area_name} — {sched.collection_day}"
+    log_user_activity(
+        'schedule_delete',
+        f'Deleted collection schedule "{label}".',
+        target_type='CollectionSchedule',
+        target_id=sched.id
+    )
     db.session.delete(sched)
     db.session.commit()
-    flash(f'Collection schedule "{sched.area_name} — {sched.collection_day}" has been removed.', 'info')
+    flash(f'Collection schedule "{label}" has been removed.', 'info')
     return redirect(url_for('main.schedules'))
 
 
 @main_bp.route('/schedules/setup-weekly-ward1', methods=['POST'])
 @login_required
+@operations_required
 def setup_weekly_ward1():
-    """
-    One-click Admin action to set up a standard weekly garbage collection schedule
-    for Barangay Poblacion Ward 1 (Biodegradable, Residual Waste, Recyclable, and Special/Clean-Up).
-    Skips any entry that already matches the same waste type and collection day.
-    """
-    if not current_user.is_admin:
-        flash('Access denied. Only administrators can configure the weekly schedule.', 'danger')
-        return redirect(url_for('main.schedules'))
-
+    """One-click Officer / Admin action to populate the standard weekly Ward 1 schedule."""
     notify_sms = request.form.get('send_sms_now') == '1'
     assigned_collector = request.form.get('assigned_personnel', 'Danilo Santos').strip() or 'Danilo Santos'
     vehicle_unit = request.form.get('vehicle_unit', 'Truck MGL-01').strip() or 'Truck MGL-01'
 
     weekly_plan = [
         {
-            'area_name': 'Poblacion Ward 1 (Caballero St. & Public Market Sector)',
+            'area_name': 'Zone 1 — Barangay Hall & Caballero St.',
             'waste_type': 'Biodegradable',
             'recurrence_days': 'Monday, Thursday',
             'collection_day': 'Every Monday, Thursday',
             'collection_time': '6:30 AM',
         },
         {
-            'area_name': 'Poblacion Ward 1 (Residential Puroks & Highway Junction)',
+            'area_name': 'Zone 3 — National Highway Junction & Puroks',
             'waste_type': 'Residual Waste',
             'recurrence_days': 'Tuesday, Friday',
             'collection_day': 'Every Tuesday, Friday',
             'collection_time': '7:00 AM',
         },
         {
-            'area_name': 'Poblacion Ward 1 (MRF Recyclable Recovery Route)',
+            'area_name': 'Zone 5 — MRF Recyclable Recovery Sector',
             'waste_type': 'Recyclable',
             'recurrence_days': 'Wednesday',
             'collection_day': 'Every Wednesday',
             'collection_time': '7:30 AM',
         },
         {
-            'area_name': 'Poblacion Ward 1 (Lower Coastal & Special Clean-Up)',
+            'area_name': 'Zone 4 — Lower Coastal Purok',
             'waste_type': 'Special Waste',
             'recurrence_days': 'Saturday',
             'collection_day': 'Every Saturday',
@@ -433,6 +632,26 @@ def setup_weekly_ward1():
             db.session.add(sched)
             created_schedules.append(sched)
 
+    db.session.flush()
+    for sched in created_schedules:
+        db.session.add(CollectionActivity(
+            schedule_id=sched.id,
+            barangay=sched.barangay,
+            zone_name=sched.area_name,
+            waste_type=sched.waste_type,
+            activity_date=date.today(),
+            status='Scheduled',
+            collector_name=assigned_collector,
+            vehicle_unit=vehicle_unit,
+            notes='Initialized via Quick Weekly Setup.',
+            recorded_by_user_id=current_user.id
+        ))
+    if created_schedules:
+        log_user_activity(
+            'schedule_bulk_setup',
+            f'Created {len(created_schedules)} standard weekly Ward 1 schedules.',
+            target_type='CollectionSchedule'
+        )
     db.session.commit()
 
     if not created_schedules:
@@ -454,12 +673,15 @@ def setup_weekly_ward1():
 
 
 @main_bp.route('/announcements', methods=['GET', 'POST'])
-@login_required
 def announcements():
-    """Waste Segregation Information, Education & Community Announcements with Place-Based SMS Broadcast."""
+    """
+    Waste Segregation Information, Education & Community Announcements (P7).
+    - GET is publicly readable so all residents/visitors can access RA 9003 segregation guidelines.
+    - POST is restricted to Waste Management Officers and System Administrators.
+    """
     if request.method == 'POST':
-        if not current_user.is_admin:
-            flash('Access denied. Only administrators can publish community announcements.', 'danger')
+        if not (current_user.is_authenticated and current_user.is_operations_staff):
+            flash('Access denied. Only Waste Management Officers and Administrators can publish announcements.', 'danger')
             return redirect(url_for('main.announcements'))
 
         title = request.form.get('title', '').strip()
@@ -479,13 +701,20 @@ def announcements():
                 location=location or f"Barangay {target_barangay}, Minglanilla"
             )
             db.session.add(ann)
+            db.session.flush()
+            log_user_activity(
+                'announcement_create',
+                f'Published community announcement "{title}" ({category}).',
+                target_type='Announcement',
+                target_id=ann.id
+            )
             db.session.commit()
 
             if send_sms:
                 sms_res = sendAnnouncement(title=title, content=content, target_barangay=target_barangay)
                 if sms_res['sent_count'] > 0:
                     flash(
-                        f"Announcement published and {sms_res['sent_count']} Semaphore SMS notification(s) sent to verified residents in {target_barangay}!",
+                        f"Announcement published and {sms_res['sent_count']} {get_sms_provider().upper()} SMS notification(s) sent to verified residents in {target_barangay}!",
                         'success'
                     )
                 else:
@@ -505,27 +734,136 @@ def announcements():
     )
 
 
+@main_bp.route('/announcements/<int:announcement_id>/delete', methods=['POST'])
+@login_required
+@operations_required
+def delete_announcement(announcement_id):
+    """Allows Officer / Admin to delete an outdated announcement."""
+    ann = Announcement.query.get_or_404(announcement_id)
+    title = ann.title
+    log_user_activity(
+        'announcement_delete',
+        f'Deleted announcement "{title}".',
+        target_type='Announcement',
+        target_id=ann.id
+    )
+    db.session.delete(ann)
+    db.session.commit()
+    flash(f'Announcement "{title}" removed.', 'info')
+    return redirect(url_for('main.announcements'))
+
+
+def _parse_analytics_date_filters():
+    """Parses optional start_date, end_date, and period filters for analytics & exports."""
+    period = request.args.get('period', 'all').strip().lower()
+    start_str = request.args.get('start_date', '').strip()
+    end_str = request.args.get('end_date', '').strip()
+
+    start_dt = None
+    end_dt = None
+
+    if start_str:
+        try:
+            start_dt = datetime.strptime(start_str, '%Y-%m-%d')
+        except ValueError:
+            start_str = ''
+    if end_str:
+        try:
+            end_dt = datetime.strptime(end_str, '%Y-%m-%d') + timedelta(days=1) - timedelta(seconds=1)
+        except ValueError:
+            end_str = ''
+
+    if not start_dt and not end_dt:
+        now = datetime.utcnow()
+        if period == 'daily':
+            start_dt = datetime(now.year, now.month, now.day)
+        elif period == 'weekly':
+            start_dt = now - timedelta(days=7)
+        elif period == 'monthly':
+            start_dt = now - timedelta(days=30)
+
+    return period, start_str, end_str, start_dt, end_dt
+
+
 @main_bp.route('/analytics')
 @login_required
+@operations_required
 def analytics():
-    """Dashboard Analytics & Printable Summary Reports (Restricted to Administrators)."""
-    if not current_user.is_admin:
-        flash('Access denied. System analytics are restricted to Administrators.', 'danger')
-        return redirect_by_role(current_user)
+    """
+    Dashboard Analytics & Printable/Downloadable Summary Reports (P6):
+    - Restricted to Waste Management Officers & System Administrators
+    - Totals for residents, reports, pending vs. addressed, and collection activities
+    - Summaries by zone, date (daily/weekly/monthly/date-range), and waste category
+    """
+    period, start_str, end_str, start_dt, end_dt = _parse_analytics_date_filters()
 
-    all_reports = WasteReport.query.order_by(WasteReport.submission_timestamp.desc()).all()
+    report_query = WasteReport.query
+    activity_query = CollectionActivity.query
+    if start_dt:
+        report_query = report_query.filter(WasteReport.submission_timestamp >= start_dt)
+        activity_query = activity_query.filter(CollectionActivity.activity_date >= start_dt.date())
+    if end_dt:
+        report_query = report_query.filter(WasteReport.submission_timestamp <= end_dt)
+        activity_query = activity_query.filter(CollectionActivity.activity_date <= end_dt.date())
+
+    all_reports = report_query.order_by(WasteReport.submission_timestamp.desc()).all()
+    all_activities = activity_query.order_by(CollectionActivity.activity_date.desc()).all()
+
+    total_residents = User.query.filter_by(role='resident', is_guest=False).count()
+    total_collectors = User.query.filter_by(role='personnel', account_status='active').count()
+
     total_reports = len(all_reports)
-    pending_count = sum(1 for r in all_reports if r.current_status == 'Pending')
+    pending_count = sum(1 for r in all_reports if r.current_status in ('Submitted', 'Pending', 'Pending Review', 'Approved', 'Assigned'))
     in_progress_count = sum(1 for r in all_reports if r.current_status == 'In Progress')
+    outstanding_count = sum(1 for r in all_reports if r.is_outstanding)
     completed_count = sum(1 for r in all_reports if r.is_addressed)
     collected_count = sum(1 for r in all_reports if r.current_status == 'Collected')
     cleaned_count = sum(1 for r in all_reports if r.current_status == 'Cleaned')
+    rejected_count = sum(1 for r in all_reports if r.is_rejected)
 
-    resolution_rate = round((completed_count / total_reports) * 100, 1) if total_reports > 0 else 0.0
+    non_rejected = max(0, total_reports - rejected_count)
+    resolution_rate = round((completed_count / non_rejected) * 100, 1) if non_rejected > 0 else 0.0
 
+    # Summary by Waste Category
     category_counts = {}
     for r in all_reports:
         category_counts[r.waste_category] = category_counts.get(r.waste_category, 0) + 1
+
+    # Summary by Zone / Area
+    zone_counts = {}
+    for r in all_reports:
+        z = (r.zone_name or r.location_description or 'Barangay Poblacion Ward 1').strip()
+        if z not in zone_counts:
+            zone_counts[z] = {'total': 0, 'outstanding': 0, 'addressed': 0, 'rejected': 0}
+        zone_counts[z]['total'] += 1
+        if r.is_addressed:
+            zone_counts[z]['addressed'] += 1
+        elif r.is_rejected:
+            zone_counts[z]['rejected'] += 1
+        else:
+            zone_counts[z]['outstanding'] += 1
+
+    # Summary by Date (YYYY-MM-DD)
+    date_summary = OrderedDict()
+    for r in all_reports:
+        d_key = r.submission_timestamp.strftime('%Y-%m-%d') if r.submission_timestamp else 'Unknown'
+        if d_key not in date_summary:
+            date_summary[d_key] = {'total': 0, 'addressed': 0, 'outstanding': 0}
+        date_summary[d_key]['total'] += 1
+        if r.is_addressed:
+            date_summary[d_key]['addressed'] += 1
+        elif r.is_outstanding:
+            date_summary[d_key]['outstanding'] += 1
+
+    # Collection Activities Summary (Scheduled / In Progress / Completed / Missed / Delayed)
+    activity_summary = {
+        'total': len(all_activities),
+        'Scheduled': sum(1 for a in all_activities if a.status == 'Scheduled'),
+        'In Progress': sum(1 for a in all_activities if a.status == 'In Progress'),
+        'Completed': sum(1 for a in all_activities if a.status == 'Completed'),
+        'Missed': sum(1 for a in all_activities if a.status == 'Missed'),
+        'Delayed': sum(1 for a in all_activities if a.status == 'Delayed')
+    }
 
     schedules = _get_default_schedules()
     history_records = ReportStatusHistory.query.order_by(ReportStatusHistory.timestamp.desc()).limit(15).all()
@@ -533,16 +871,83 @@ def analytics():
     return render_template(
         'shared/analytics.html',
         reports=all_reports,
+        total_residents=total_residents,
+        total_collectors=total_collectors,
         total_reports=total_reports,
         pending_count=pending_count,
         in_progress_count=in_progress_count,
+        outstanding_count=outstanding_count,
         completed_count=completed_count,
         collected_count=collected_count,
         cleaned_count=cleaned_count,
+        rejected_count=rejected_count,
         resolution_rate=resolution_rate,
         category_counts=category_counts,
+        zone_counts=zone_counts,
+        date_summary=date_summary,
+        activity_summary=activity_summary,
+        activities=all_activities[:15],
         schedules=schedules,
-        history_records=history_records
+        history_records=history_records,
+        selected_period=period,
+        start_date=start_str,
+        end_date=end_str
+    )
+
+
+@main_bp.route('/analytics/export.csv')
+@login_required
+@operations_required
+def export_analytics_csv():
+    """Downloadable CSV operational report for Waste Management Officers & System Administrators (P6)."""
+    period, start_str, end_str, start_dt, end_dt = _parse_analytics_date_filters()
+
+    query = WasteReport.query
+    if start_dt:
+        query = query.filter(WasteReport.submission_timestamp >= start_dt)
+    if end_dt:
+        query = query.filter(WasteReport.submission_timestamp <= end_dt)
+
+    reports = query.order_by(WasteReport.submission_timestamp.desc()).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        'Tracking Code', 'Submitted At', 'Title', 'Waste Category', 'Zone',
+        'Location Description', 'Latitude', 'Longitude', 'Status', 'Monitoring State',
+        'Resident', 'Assigned Collector', 'Resolved By', 'Resolved At', 'Notes'
+    ])
+    for r in reports:
+        writer.writerow([
+            r.tracking_code,
+            r.submission_timestamp.strftime('%Y-%m-%d %H:%M:%S') if r.submission_timestamp else '',
+            r.title,
+            r.waste_category,
+            r.zone_name or 'Barangay Poblacion Ward 1',
+            r.location_description,
+            r.latitude,
+            r.longitude,
+            r.current_status,
+            r.monitoring_state_label,
+            r.resident.full_name if r.resident else '',
+            r.assigned_to.full_name if r.assigned_to else '',
+            r.resolved_by.full_name if r.resolved_by else '',
+            r.resolved_timestamp.strftime('%Y-%m-%d %H:%M:%S') if r.resolved_timestamp else '',
+            r.collection_notes or ''
+        ])
+
+    log_user_activity(
+        'analytics_csv_export',
+        f'Exported {len(reports)} waste reports to CSV (period={period}).',
+        target_type='Analytics'
+    )
+    db.session.commit()
+
+    filename = f"linislink_waste_report_{date.today().isoformat()}.csv"
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv',
+        headers={'Content-Disposition': f'attachment; filename="{filename}"'}
     )
 
 
@@ -550,18 +955,50 @@ def analytics():
 @login_required
 def settings():
     """
-    Account Profile & Phone Number Management:
-    Allows authenticated users to update their Philippine mobile number (09XXXXXXXXX or +639XXXXXXXXX)
-    and registered Barangay, requiring SMS OTP verification before marking the new number verified.
+    Account Profile, Phone Verification & Change Password Management (P5):
+    - Allows authenticated users to update full name, email, household address, barangay, and phone number
+    - Allows changing password securely with current password verification
     """
     form = UpdatePhoneForm()
-    if form.validate_on_submit():
+    password_form = ChangePasswordForm()
+    form_action = request.form.get('form_action', 'profile')
+
+    if request.method == 'POST' and form_action == 'password':
+        if password_form.validate_on_submit():
+            if not current_user.check_password(password_form.current_password.data):
+                flash('Current password is incorrect.', 'danger')
+            else:
+                current_user.set_password(password_form.new_password.data)
+                log_user_activity(
+                    'password_change',
+                    f'User {current_user.username} changed their password.',
+                    target_type='User',
+                    target_id=current_user.id
+                )
+                db.session.commit()
+                flash('Your password has been updated successfully.', 'success')
+                return redirect(url_for('main.settings'))
+    elif request.method == 'POST' and form.validate_on_submit():
         new_phone = normalize_ph_phone(form.phone_number.data)
         phone_changed = (new_phone != current_user.phone_number)
+
+        if form.full_name.data and form.full_name.data.strip():
+            current_user.full_name = form.full_name.data.strip()
+        if form.email.data and form.email.data.strip():
+            current_user.email = form.email.data.strip().lower()
+        if form.household_address.data is not None:
+            current_user.household_address = form.household_address.data.strip() or None
         if form.barangay.data:
             current_user.barangay = form.barangay.data
 
         current_user.phone_number = new_phone
+        log_user_activity(
+            'profile_update',
+            f'User {current_user.username} updated profile settings.',
+            target_type='User',
+            target_id=current_user.id
+        )
+
         if phone_changed or not current_user.is_phone_verified:
             current_user.is_phone_verified = False
             db.session.commit()
@@ -569,10 +1006,13 @@ def settings():
             return redirect(url_for('auth.verify_otp'))
 
         db.session.commit()
-        flash('Account settings updated!', 'success')
+        flash('Account profile settings updated!', 'success')
         return redirect(url_for('main.settings'))
 
     if request.method == 'GET':
+        form.full_name.data = current_user.full_name or ''
+        form.email.data = current_user.email or ''
+        form.household_address.data = current_user.household_address or ''
         form.phone_number.data = current_user.phone_number or ''
         form.barangay.data = current_user.barangay or 'Poblacion Ward 1'
 
@@ -584,6 +1024,7 @@ def settings():
     return render_template(
         'shared/settings.html',
         form=form,
+        password_form=password_form,
         users=users,
         sms_logs=sms_logs,
         gateway_configured=is_sms_gateway_configured()
@@ -592,5 +1033,5 @@ def settings():
 
 @main_bp.route('/about')
 def about():
-    """Project background, RRL synthesis, and scope & limitations based on Deliverables 1 and 2 & LinisLink Guide."""
+    """Project background, RRL synthesis, and scope & limitations based on Deliverables 1-3 & LinisLink Guide."""
     return render_template('shared/about.html', landmarks=POBLACION_LANDMARKS)

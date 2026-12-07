@@ -12,13 +12,13 @@
             </div>
             <h2 class="h4 fw-bold mb-1">{{ current_user.full_name }}</h2>
             <p class="small text-secondary mb-0">
-                Access your assigned barangay collection schedules, start turn-by-turn routes to pinpointed bins, and update collection statuses.
+                Access your assigned barangay collection schedules, inspect pinpointed bins on the shared GIS map, and update collection statuses.
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ url_for('personnel.route_map') }}" class="btn btn-brand d-inline-flex align-items-center gap-2">
                 <i class="bi bi-pin-map-fill"></i>
-                <span>Open Full GIS Route Map</span>
+                <span>Open Shared GIS Map</span>
             </a>
             <a href="{{ url_for('personnel.tasks') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
                 <i class="bi bi-list-check"></i>
@@ -126,6 +126,9 @@
                             <td>
                                 <div class="small text-dark"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ r.location_description }}</div>
                                 <span class="badge {{ r.current_status | status_badge_class }} mt-1">{{ r.current_status }}</span>
+                                {% if r.assigned_to_user_id == current_user.id %}
+                                    <span class="badge bg-primary mt-1">Assigned to You</span>
+                                {% endif %}
                             </td>
                             <td class="text-end">
                                 <div class="d-flex flex-wrap gap-1 justify-content-end">
@@ -201,6 +204,8 @@
                                             <option value="On Schedule" {% if s.status == 'On Schedule' %}selected{% endif %}>On Schedule</option>
                                             <option value="In Progress" {% if s.status == 'In Progress' %}selected{% endif %}>In Progress</option>
                                             <option value="Completed" {% if s.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                            <option value="Delayed" {% if s.status == 'Delayed' %}selected{% endif %}>Delayed</option>
+                                            <option value="Missed" {% if s.status == 'Missed' %}selected{% endif %}>Missed</option>
                                         </select>
                                     </form>
                                 </td>

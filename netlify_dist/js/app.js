@@ -1026,222 +1026,10 @@ const EcoGIS = (function () {
         addLegendControl(map);
 
         const markersLayer = L.layerGroup().addTo(map);
-        const routeLayer = L.layerGroup().addTo(map);
-        let allReportsCache = [];
-        let activeHudEl = null;
-
-        function clearNavigationHud() {
-            routeLayer.clearLayers();
-            if (activeHudEl && activeHudEl.parentNode) {
-                activeHudEl.parentNode.removeChild(activeHudEl);
-                activeHudEl = null;
-            }
-            if (!map.hasLayer(markersLayer)) {
-                markersLayer.addTo(map);
-            }
-        }
-
-        function startRouteToBin(reportId) {
-            const target = allReportsCache.find(item => String(item.id) === String(reportId)) || EcoStore.getReportById(reportId);
-            if (!target) return;
-
-            if (map.hasLayer(markersLayer)) {
-                map.removeLayer(markersLayer);
-            }
-            routeLayer.clearLayers();
-
-            const destLat = parseFloat(target.latitude);
-            const destLng = parseFloat(target.longitude);
-            let startLat = DEFAULT_START_POINT[0];
-            let startLng = DEFAULT_START_POINT[1];
-
-            const startIcon = L.divIcon({
-                className: 'custom-start-marker',
-                html: `<div style="
-                    background-color: #2563eb;
-                    color: #ffffff;
-                    padding: 4px 10px;
-                    border-radius: 999px;
-                    border: 2.5px solid #ffffff;
-                    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
-                    font-size: 11px;
-                    font-weight: 700;
-                    white-space: nowrap;
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 4px;
-                "><i class="bi bi-truck"></i> START</div>`,
-                iconSize: [74, 28],
-                iconAnchor: [37, 14],
-                popupAnchor: [0, -14]
-            });
-
-            const destIcon = L.divIcon({
-                className: 'custom-dest-marker',
-                html: `<div style="
-                    background-color: #16a34a;
-                    color: #ffffff;
-                    padding: 4px 10px;
-                    border-radius: 999px;
-                    border: 2.5px solid #ffffff;
-                    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
-                    font-size: 11px;
-                    font-weight: 700;
-                    white-space: nowrap;
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 4px;
-                "><i class="bi bi-geo-alt-fill"></i> BIN</div>`,
-                iconSize: [64, 28],
-                iconAnchor: [32, 14],
-                popupAnchor: [0, -14]
-            });
-
-            const startMarker = L.marker([startLat, startLng], {
-                draggable: true,
-                icon: startIcon
-            }).addTo(routeLayer);
-
-            const destMarker = L.marker([destLat, destLng], {
-                icon: destIcon
-            }).addTo(routeLayer);
-
-            destMarker.bindPopup(`
-                <div style="font-family: 'Inter', sans-serif; min-width: 220px;">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="badge ${statusBadgeClass(target.current_status)}">${escapeHtml(target.ui_status_label)}</span>
-                        <small class="font-monospace text-secondary">${escapeHtml(target.tracking_code)}</small>
-                    </div>
-                    <div class="fw-bold text-dark small mb-1">${escapeHtml(target.title)}</div>
-                    <div class="small text-secondary mb-2"><i class="bi bi-geo-alt text-danger me-1"></i>${escapeHtml(target.location_description)}</div>
-                    <a href="#/personnel/report/${target.id}" class="btn btn-xs btn-brand w-100">Update Bin Status</a>
-                </div>
-            `).openPopup();
-
-            let routePolyline = null;
-
-            function renderHud(distanceText, durationText, startLabel) {
-                const container = document.getElementById(containerId);
-                if (!container) return;
-                container.style.position = 'relative';
-
-                if (!activeHudEl) {
-                    activeHudEl = document.createElement('div');
-                    activeHudEl.className = 'gis-nav-hud';
-                    L.DomEvent.disableClickPropagation(activeHudEl);
-                    container.appendChild(activeHudEl);
-                }
-
-                const gmapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${startLat},${startLng}&destination=${destLat},${destLng}&travelmode=driving`;
-
-                activeHudEl.innerHTML = `
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="gis-nav-route-badge">
-                                <i class="bi bi-sign-turn-right-fill"></i>
-                                <span>${distanceText} &bull; ${durationText}</span>
-                            </span>
-                            <div>
-                                <div class="fw-bold text-dark small">${escapeHtml(target.tracking_code)} — ${escapeHtml(target.location_description)}</div>
-                                <div class="text-secondary" style="font-size: 0.74rem;">
-                                    <strong>Start:</strong> ${escapeHtml(startLabel)} &rarr; <strong>Destination:</strong> Pinpointed Bin (${destLat.toFixed(5)}, ${destLng.toFixed(5)})
-                                </div>
-                            </div>
-                        </div>
-                        <div class="d-flex flex-wrap align-items-center gap-1">
-                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="EcoGIS.useMyGpsForRoute('${containerId}')">
-                                <i class="bi bi-crosshair me-1"></i>My GPS Start
-                            </button>
-                            <a href="${gmapsUrl}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
-                                <i class="bi bi-box-arrow-up-right me-1"></i>Google Maps
-                            </a>
-                            <a href="#/personnel/report/${target.id}" class="btn btn-xs btn-brand">
-                                <i class="bi bi-check2-circle me-1"></i>Mark Cleaned / Collected
-                            </a>
-                            <button type="button" class="btn btn-xs btn-danger" onclick="EcoGIS.exitBinRoute('${containerId}')">
-                                <i class="bi bi-x-lg me-1"></i>Exit Focus
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }
-
-            function drawRoute(sLat, sLng, label) {
-                startLat = sLat;
-                startLng = sLng;
-                startMarker.setLatLng([startLat, startLng]);
-
-                if (routePolyline) routeLayer.removeLayer(routePolyline);
-
-                const straightDist = haversineMeters(startLat, startLng, destLat, destLng);
-                const fallbackDuration = `${Math.max(1, Math.round(straightDist / 250))} min drive`;
-
-                const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${destLng},${destLat}?overview=full&geometries=geojson`;
-                fetch(osrmUrl)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data && data.routes && data.routes.length > 0) {
-                            const route = data.routes[0];
-                            const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
-                            routePolyline = L.polyline(coords, {
-                                color: '#2563eb',
-                                weight: 5,
-                                opacity: 0.9
-                            }).addTo(routeLayer);
-                            const distTxt = formatDistance(route.distance);
-                            const durMin = Math.max(1, Math.round(route.duration / 60));
-                            renderHud(distTxt, `${durMin} min`, label);
-                            map.fitBounds(routePolyline.getBounds(), { padding: [70, 70], maxZoom: 18 });
-                        } else {
-                            throw new Error('Fallback line');
-                        }
-                    })
-                    .catch(() => {
-                        routePolyline = L.polyline([[startLat, startLng], [destLat, destLng]], {
-                            color: '#2563eb',
-                            weight: 4,
-                            dashArray: '8, 8',
-                            opacity: 0.85
-                        }).addTo(routeLayer);
-                        renderHud(formatDistance(straightDist), fallbackDuration, label);
-                        map.fitBounds(routePolyline.getBounds(), { padding: [70, 70], maxZoom: 18 });
-                    });
-            }
-
-            startMarker.on('dragend', function (e) {
-                const pos = e.target.getLatLng();
-                drawRoute(pos.lat, pos.lng, `Custom Start (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`);
-            });
-
-            drawRoute(startLat, startLng, 'Minglanilla Municipal Hall (Dispatch Start)');
-
-            mapControllers[containerId].setGpsStart = function () {
-                if (!navigator.geolocation) {
-                    alert('Geolocation is not supported by your browser.');
-                    return;
-                }
-                navigator.geolocation.getCurrentPosition(
-                    function (pos) {
-                        drawRoute(pos.coords.latitude, pos.coords.longitude, 'My Live GPS Location');
-                    },
-                    function () {
-                        alert('Unable to retrieve GPS location. You can drag the blue START marker anywhere on the map.');
-                    },
-                    { enableHighAccuracy: true, timeout: 6000 }
-                );
-            };
-        }
-
-        function exitRouteFocus() {
-            clearNavigationHud();
-            map.setView(POBLACION_CENTER, DEFAULT_ZOOM);
-        }
 
         function loadReports(filterStatus = 'all', filterCategory = 'all') {
-            clearNavigationHud();
             markersLayer.clearLayers();
             let reports = EcoStore.getReports();
-            allReportsCache = reports.slice();
 
             if (filterStatus && filterStatus !== 'all') {
                 if (filterStatus === 'Outstanding') {
@@ -1264,7 +1052,7 @@ const EcoGIS = (function () {
                 let actionBtn = '';
                 if (options.role === 'personnel') {
                     actionBtn = `<a href="#/personnel/report/${r.id}" class="btn btn-sm btn-brand w-100 mt-2">Mark Cleaned / Collected</a>`;
-                } else if (options.role === 'admin') {
+                } else if (options.role === 'admin' || options.role === 'officer') {
                     actionBtn = `<a href="#/admin/report/${r.id}" class="btn btn-sm btn-outline-secondary w-100 mt-2">View Monitoring Details</a>`;
                 } else {
                     actionBtn = `<a href="#/resident/report/${r.id}" class="btn btn-sm btn-outline-secondary w-100 mt-2">View Report Status</a>`;
@@ -1288,35 +1076,11 @@ const EcoGIS = (function () {
             });
         }
 
-        const controller = {
-            map,
-            loadReports,
-            startRouteToBin,
-            exitRouteFocus,
-            setGpsStart: function () {}
-        };
+        const controller = { map, loadReports };
         mapControllers[containerId] = controller;
 
         loadReports(options.initialStatus || 'all', options.initialCategory || 'all');
         return controller;
-    }
-
-    function startBinRoute(containerId, reportId) {
-        const ctrl = mapControllers[containerId];
-        if (!ctrl) return;
-        ctrl.startRouteToBin(reportId);
-    }
-
-    function useMyGpsForRoute(containerId) {
-        const ctrl = mapControllers[containerId];
-        if (!ctrl || !ctrl.setGpsStart) return;
-        ctrl.setGpsStart();
-    }
-
-    function exitBinRoute(containerId) {
-        const ctrl = mapControllers[containerId];
-        if (!ctrl) return;
-        ctrl.exitRouteFocus();
     }
 
     function initDetailMap(containerId, lat, lng, trackingCode, status) {
@@ -1340,10 +1104,7 @@ const EcoGIS = (function () {
     return {
         initReportPickerMap,
         initReportsMap,
-        initDetailMap,
-        startBinRoute,
-        useMyGpsForRoute,
-        exitBinRoute
+        initDetailMap
     };
 })();
 
@@ -2766,11 +2527,6 @@ const EcoApp = (function () {
         document.getElementById('fullMapFilter').addEventListener('change', function () {
             mapCtrl.loadReports(this.value, 'all');
         });
-
-        const startRouteId = params ? params.get('start_route') : null;
-        if (startRouteId) {
-            setTimeout(() => EcoGIS.startBinRoute('collectorFullRouteMap', startRouteId), 200);
-        }
     }
 
     function quickMarkReport(reportId, status) {

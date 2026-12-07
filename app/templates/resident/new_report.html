@@ -84,12 +84,29 @@
                     {% endif %}
 
                     <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" for="title">Concern Title (Optional)</label>
+                        {{ form.title(class="form-control form-control-sm", id="title", placeholder="e.g., Full Garbage Bin near Market Gate") }}
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label small fw-bold mb-1" for="waste_category">Waste Concern Type</label>
                         {{ form.waste_category(class="form-select form-select-sm", id="waste_category") }}
                     </div>
 
+                    {% if zones is defined and zones %}
                     <div class="mb-3">
-                        <label class="form-label small fw-bold mb-1" for="description">Optional Remarks</label>
+                        <label class="form-label small fw-bold mb-1" for="zone_name">Barangay Zone / Sector (Optional)</label>
+                        <select name="zone_name" id="zone_name" class="form-select form-select-sm">
+                            <option value="">-- Auto-detect from Map Pin --</option>
+                            {% for z in zones %}
+                            <option value="{{ z.zone_name }}">{{ z.zone_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" for="description">Description / Remarks (Optional)</label>
                         {{ form.description(class="form-control form-control-sm", id="description", rows="2", placeholder="e.g., Overflowing bin near corner store...") }}
                     </div>
 

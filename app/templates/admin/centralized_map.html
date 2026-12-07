@@ -20,12 +20,17 @@
                 <!-- Live Filters -->
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <div>
-                        <select id="mapStatusFilter" class="form-select form-select-sm" style="min-width: 210px;">
-                            <option value="all">All Markers (Outstanding &amp; Addressed)</option>
-                            <option value="Outstanding">Outstanding Only (Pending)</option>
+                        <select id="mapStatusFilter" class="form-select form-select-sm" style="min-width: 220px;">
+                            <option value="all">All Markers</option>
+                            <option value="Outstanding">All Outstanding (Active)</option>
+                            <option value="Pending Review">Pending Review</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Assigned">Assigned</option>
+                            <option value="In Progress">In Progress</option>
                             <option value="Addressed">Addressed Only (Cleaned &amp; Collected)</option>
                             <option value="Collected">Marked as Collected</option>
                             <option value="Cleaned">Marked as Cleaned</option>
+                            <option value="Rejected">Rejected</option>
                         </select>
                     </div>
                     <div>
@@ -63,7 +68,7 @@
         const reportsMap = EcoGIS.initReportsMap('fullCentralizedMap', {
             initialStatus: statusSelect.value,
             initialCategory: categorySelect.value,
-            role: 'admin'
+            role: '{{ current_user.role }}'
         });
 
         function applyFilters() {
