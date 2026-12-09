@@ -1,127 +1,91 @@
 {% extends "shared/base.html" %}
 
-{% block title %}Research Background, Literature Synthesis & Scope | Minglanilla Waste Management System{% endblock %}
+{% block title %}About LinisLink — Barangay Poblacion Ward 1, Minglanilla{% endblock %}
 
 {% block content %}
 <div class="row g-4">
+    <!-- Left Column: Community Overview & How It Works -->
     <div class="col-lg-8">
-        <!-- Deliverable 1: The Problem and Its Background -->
         <div class="eco-card p-4 mb-4">
             <div class="eyebrow-badge mb-3">
-                <i class="bi bi-journal-bookmark-fill"></i>
-                <span>Deliverable No. 1 &amp; Deliverable No. 2</span>
+                <i class="bi bi-tree-fill"></i>
+                <span>Barangay Poblacion Ward 1 &bull; Minglanilla, Cebu</span>
             </div>
-            <h1 class="h3 fw-bold mb-2">A Proposed Waste Management System for Minglanilla, Cebu</h1>
-            <p class="text-secondary small mb-3">
-                Community Reporting System with Geographic Information System (GIS) Visualization &bull; Piloted in Minglanilla Poblacion
-            </p>
-
+            <h1 class="h3 fw-bold mb-2">About LinisLink</h1>
             <p class="text-secondary small mb-4">
-                In Minglanilla, Cebu, effective waste management requires timely information about the location and condition of waste bins and areas that require waste collection. This system computerizes and improves the process of reporting, locating, monitoring, and managing waste collection concerns using <strong>Geographic Information System (GIS)</strong> technology.
+                <strong>LinisLink</strong> is a community-based waste collection and GIS monitoring portal built for
+                <strong>Barangay Poblacion Ward 1, Minglanilla, Cebu</strong>. It connects residents, barangay waste management officers,
+                and garbage collection personnel on a single map so full or overflowing bins are reported quickly, reviewed, assigned,
+                and addressed transparently in support of Republic Act No. 9003 (Ecological Solid Waste Management Act of 2000).
             </p>
 
-            <h2 class="h5 fw-bold mb-3 pb-2 border-bottom">Review of Related Literature &amp; Synthesis</h2>
-            <p class="small text-secondary mb-3">
-                The proposed system draws on three proven strands from local and foreign studies while removing dedicated hardware dependencies (such as RFID readers, GSM modules, and IoT sensors) that a barangay may not be able to procure, install, and sustain:
-            </p>
+            <h2 class="h5 fw-bold mb-3 pb-2 border-bottom">How LinisLink Works</h2>
             <div class="row g-3 small mb-4">
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <div class="p-3 border rounded-3 bg-light h-100">
-                        <div class="fw-bold text-dark mb-1">Adriatico &amp; Javellana (2017) — Local</div>
-                        <div class="text-secondary">Demonstrated that geotagging pickup points and tracking garbage bin status on a web and mobile platform is feasible and acceptable in a Philippine barangay setting.</div>
+                        <div class="fw-bold text-success mb-1"><i class="bi bi-geo-alt-fill me-1"></i>1. Pinpoint a Bin</div>
+                        <div class="text-secondary">
+                            Residents drop a pin on the Barangay Poblacion Ward 1 map to report a full, overflowing, or uncollected garbage bin, with optional remarks and a photo.
+                        </div>
                     </div>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <div class="p-3 border rounded-3 bg-light h-100">
-                        <div class="fw-bold text-dark mb-1">Alvarico, Arricivita, &amp; Cruz (2024) — Local</div>
-                        <div class="text-secondary">Showed how web map visualization and location-based notifications help residents and collection personnel coordinate around waste collection.</div>
+                        <div class="fw-bold text-primary mb-1"><i class="bi bi-clipboard-check-fill me-1"></i>2. Review &amp; Assign</div>
+                        <div class="text-secondary">
+                            The Barangay Waste Management Officer verifies the report and assigns a garbage collection crew to respond.
+                        </div>
                     </div>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <div class="p-3 border rounded-3 bg-light h-100">
-                        <div class="fw-bold text-dark mb-1">Arebey et al. (2009) — Foreign</div>
-                        <div class="text-secondary">Integrated GIS to monitor solid waste collection operations from end to end in real time.</div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="p-3 border rounded-3 bg-light h-100">
-                        <div class="fw-bold text-dark mb-1">Draz et al. (2017) — Foreign</div>
-                        <div class="text-secondary">Established that monitoring bin status and GPS coordinates and alerting authorities when bins are full enables timely collection action.</div>
+                        <div class="fw-bold text-dark mb-1"><i class="bi bi-check2-circle text-success me-1"></i>3. Collect &amp; Notify</div>
+                        <div class="text-secondary">
+                            Collection personnel mark the bin as <strong>In Progress</strong>, <strong>Collected</strong>, or <strong>Cleaned</strong>, updating the shared map and notifying the resident via SMS.
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div class="p-3 rounded-3 border" style="background: var(--brand-50); border-color: var(--brand-200) !important;">
-                <div class="fw-bold text-dark small mb-1"><i class="bi bi-check2-circle text-success me-1"></i>Research Gap Addressed</div>
+                <div class="fw-bold text-dark small mb-1"><i class="bi bi-info-circle-fill text-success me-1"></i>Service Coverage &amp; Guidelines</div>
                 <div class="small text-secondary">
-                    Existing prototypes rely on dedicated IoT/RFID hardware and do not collect observations directly from residents. This software-only platform turns community observation into location-tagged, map-based waste reports: residents pinpoint full bins on a GIS map, administrators and garbage collection personnel view these reports as markers on the same map, and personnel mark reported bins as <strong>Cleaned</strong> or <strong>Collected</strong> so administrators can monitor which concerns remain <strong>Outstanding</strong>.
-                </div>
-            </div>
-        </div>
-
-        <!-- Scope and Limitations -->
-        <div class="eco-card p-4">
-            <h2 class="h5 fw-bold mb-3 pb-2 border-bottom">Scope and Limitations</h2>
-            <div class="row g-4 small">
-                <div class="col-md-6">
-                    <h3 class="h6 fw-bold text-success mb-2"><i class="bi bi-check-circle me-1"></i>Project Scope</h3>
-                    <ul class="ps-3 text-secondary mb-0">
-                        <li class="mb-2"><strong class="text-dark">Resident Map Reporting:</strong> Reporting of waste concerns by residents, who pinpoint the location of full garbage bins on a map.</li>
-                        <li class="mb-2"><strong class="text-dark">Recording of Waste Information:</strong> Recording of report location, photo, time submitted, and status.</li>
-                        <li class="mb-2"><strong class="text-dark">Shared GIS Map Visualization:</strong> Viewing of reported bins as markers on a GIS-based map by administrators and garbage collection personnel.</li>
-                        <li class="mb-2"><strong class="text-dark">Personnel Status Updates:</strong> Updating of report status by garbage collection personnel to mark bins as <strong>Cleaned</strong> or <strong>Collected</strong>.</li>
-                        <li class="mb-2"><strong class="text-dark">Administrator Monitoring:</strong> Monitoring of concerns by administrators, covering which reports remain <strong>Outstanding</strong> and which have been <strong>Addressed</strong>.</li>
-                        <li><strong class="text-dark">Geographical Coverage:</strong> Barangay-based deployment serving <strong>Barangay Poblacion Ward 1</strong>, Minglanilla, Cebu.</li>
-                    </ul>
-                </div>
-                <div class="col-md-6">
-                    <h3 class="h6 fw-bold text-danger mb-2"><i class="bi bi-dash-circle me-1"></i>Project Limitations</h3>
-                    <ul class="ps-3 text-secondary mb-0">
-                        <li class="mb-2">Does not physically collect, transport, segregate, process, recycle, or dispose of garbage.</li>
-                        <li class="mb-2">Does not manage garbage trucks, collection equipment, or other physical waste management resources.</li>
-                        <li class="mb-2">Does not integrate with sensor or IoT hardware for automatic bin fill-level detection; fullness is reported manually by users.</li>
-                        <li class="mb-2">Cannot independently verify the accuracy of user-submitted reports.</li>
-                        <li class="mb-2">Requires an internet connection to use.</li>
-                        <li>Does not cover areas outside the Municipality of Minglanilla, Cebu.</li>
-                    </ul>
+                    LinisLink exclusively serves <strong>Barangay Poblacion Ward 1, Minglanilla, Cebu</strong>. All reports are submitted manually by residents and community members — please ensure your pin is accurate and follow proper
+                    <a href="{{ url_for('main.announcements') }}" class="fw-semibold text-success text-decoration-none">RA 9003 waste segregation guidelines</a>.
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Right Column: Landmarks & Stakeholders -->
+    <!-- Right Column: Portal Roles & Reference Landmarks -->
     <div class="col-lg-4">
         <div class="eco-card p-4 mb-4">
-            <h2 class="h6 fw-bold text-uppercase text-secondary mb-3" style="letter-spacing: 0.04em;">Intended Users &amp; Beneficiaries</h2>
-            <div class="mb-3 pb-3 border-bottom">
-                <div class="fw-bold text-dark small mb-1">1. Residents / Community Members</div>
-                <p class="small text-secondary mb-0">
-                    Pinpoint on a map the location of garbage bins that are full and in need of cleaning or collection, and submit reports with photos.
-                </p>
+            <h2 class="h6 fw-bold text-uppercase text-secondary mb-3" style="letter-spacing: 0.04em;">Who Uses LinisLink</h2>
+            <div class="mb-3 pb-2 border-bottom">
+                <div class="fw-bold text-dark small mb-1">1. Residents &amp; Households</div>
+                <p class="small text-secondary mb-0">View weekly collection schedules, read segregation guidelines, report full bins on the GIS map, and track report updates.</p>
             </div>
-            <div class="mb-3 pb-3 border-bottom">
-                <div class="fw-bold text-dark small mb-1">2. Waste Management Personnel</div>
-                <p class="small text-secondary mb-0">
-                    View submitted reports as markers on the GIS-based map to identify areas requiring attention, and mark reported bins as <strong>Cleaned</strong> or <strong>Collected</strong>.
-                </p>
+            <div class="mb-3 pb-2 border-bottom">
+                <div class="fw-bold text-dark small mb-1">2. Waste Management Officers</div>
+                <p class="small text-secondary mb-0">Manage barangay schedules, zones, announcements, and SMS advisories; review reports, assign collectors, and generate operational summaries.</p>
+            </div>
+            <div class="mb-3 pb-2 border-bottom">
+                <div class="fw-bold text-dark small mb-1">3. Garbage Collection Personnel</div>
+                <p class="small text-secondary mb-0">View assigned collection tasks on the shared GIS map, record collection activities, and mark attended bins as Collected or Cleaned.</p>
             </div>
             <div>
-                <div class="fw-bold text-dark small mb-1">3. Local Government / Administrators</div>
-                <p class="small text-secondary mb-0">
-                    View reported bins on the same GIS-based map and monitor which waste-related concerns have been <strong>Addressed</strong> and which remain <strong>Outstanding</strong>.
-                </p>
+                <div class="fw-bold text-dark small mb-1">4. System Administrators</div>
+                <p class="small text-secondary mb-0">Manage user accounts, role permissions, system configuration, and security activity logs.</p>
             </div>
         </div>
 
         <div class="eco-card p-4">
-            <h2 class="h6 fw-bold text-uppercase text-secondary mb-3" style="letter-spacing: 0.04em;">
-                Barangay Poblacion Ward 1 Reference Landmarks
-            </h2>
+            <h2 class="h6 fw-bold text-uppercase text-secondary mb-3" style="letter-spacing: 0.04em;">Barangay Poblacion Ward 1 Reference Landmarks</h2>
             <div class="vstack gap-2 small">
                 {% for lm in landmarks %}
-                <div class="p-2 border rounded-3 bg-light">
+                <div class="p-2 px-3 rounded-3 bg-light border">
                     <div class="fw-semibold text-dark">{{ lm.name }}</div>
-                    <div class="text-secondary font-monospace" style="font-size: 0.75rem;">{{ lm.zone }} &bull; {{ lm.lat }}, {{ lm.lng }}</div>
+                    <div class="text-secondary font-monospace" style="font-size: 0.72rem;">{{ lm.zone }} &bull; {{ lm.lat }}, {{ lm.lng }}</div>
                 </div>
                 {% endfor %}
             </div>

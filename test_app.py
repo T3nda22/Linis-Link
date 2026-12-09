@@ -119,7 +119,8 @@ class EcoTrackTestCase(unittest.TestCase):
 
         res_about = self.client.get('/about')
         self.assertEqual(res_about.status_code, 200)
-        self.assertIn(b'Scope and Limitations', res_about.data)
+        self.assertIn(b'About LinisLink', res_about.data)
+        self.assertIn(b'Poblacion Ward 1', res_about.data)
 
         res_login = self.client.get('/auth/login')
         self.assertEqual(res_login.status_code, 200)
