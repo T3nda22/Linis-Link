@@ -558,25 +558,44 @@ class EcoTrackTestCase(unittest.TestCase):
         db.session.refresh(report)
         self.assertEqual(report.current_status, 'Collected')
 
-    def test_semaphore_and_mocean_sms_integrations(self):
-        """Tests Semaphore and Mocean SMS gateway payload/redaction and Ward 1 place-based isolation."""
-        self.app.config['SMS_PROVIDER'] = 'mocean'
-        self.app.config['MOCEAN_API_TOKEN'] = 'apit-test-mocean-token-secret-123'
+    def test_textbee_sms_integration_and_key_redaction(self):
+        """Tests TextBee REST API v1 integration, x-api-key redaction, device check, and Ward 1 place isolation."""
+        self.app.config['SMS_PROVIDER'] = 'textbee'
+        self.app.config['TEXTBEE_API_KEY'] = 'txb_test_secret_key_998877'
         self.app.config['SMS_SENDER_NAME'] = 'LINISLINK'
 
         mock_resp = MagicMock()
-        mock_resp.status = 200
+        mock_resp.status = 201
         mock_resp.read.return_value = json.dumps({
-            'messages': [{'status': 0, 'receiver': '639619931455', 'msgid': 'LinislinkTest.0001'}]
+            'data': {'smsBatchId': 'tb_batch_0001', 'success': True}
         }).encode('utf-8')
         mock_resp.__enter__.return_value = mock_resp
         mock_resp.__exit__.return_value = False
 
-        with patch('urllib.request.urlopen', return_value=mock_resp):
-            ok, status_code, provider_resp = send_sms_via_gateway('09619931455', 'LINISLINK Mocean test')
+        with patch('urllib.request.urlopen', return_value=mock_resp) as mocked_open:
+            ok, status_code, provider_resp = send_sms_via_gateway('09619931455', 'LINISLINK TextBee test')
             self.assertTrue(ok)
             self.assertEqual(status_code, 'api_accepted')
-            self.assertNotIn('apit-test-mocean-token-secret-123', provider_resp)
+            self.assertIn('message_id=tb_batch_0001', provider_resp)
+            self.assertIn('+639619931455', provider_resp)
+            self.assertNotIn('txb_test_secret_key_998877', provider_resp)
+            sent_req = mocked_open.call_args[0][0]
+            self.assertEqual(sent_req.get_header('X-api-key'), 'txb_test_secret_key_998877')
+
+        mock_dev_resp = MagicMock()
+        mock_dev_resp.status = 200
+        mock_dev_resp.read.return_value = json.dumps({
+            'data': [{'_id': 'dev_123', 'model': 'Samsung Galaxy', 'enabled': True}]
+        }).encode('utf-8')
+        mock_dev_resp.__enter__.return_value = mock_dev_resp
+        mock_dev_resp.__exit__.return_value = False
+
+        with patch('urllib.request.urlopen', return_value=mock_dev_resp):
+            conn = verifySemaphoreConnection()
+            self.assertTrue(conn['connected'])
+            self.assertEqual(conn['provider'], 'textbee')
+            self.assertIn('Samsung Galaxy', conn['message'])
+            self.assertNotIn('txb_test_secret_key_998877', json.dumps(conn))
 
         self.assertTrue(places_match('Poblacion Ward 1', 'Ward 1'))
         self.assertFalse(places_match('Poblacion Ward 1', 'Poblacion Ward 2'))

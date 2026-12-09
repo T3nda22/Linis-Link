@@ -63,19 +63,14 @@ def create_app(config_name=None):
                 read_status=False
             ).count()
         provider = get_sms_provider()
-        provider_labels = {
-            'mocean': 'Mocean',
-            'semaphore': 'Semaphore',
-            'philsms': 'PhilSMS',
-            'twilio': 'Twilio'
-        }
+        provider_labels = {'textbee': 'TextBee'}
         return {
             'app_title': 'LinisLink',
             'app_subtitle': 'Cleaner Minglanilla, Greener Tomorrow',
             'service_area_label': 'Barangay Poblacion Ward 1, Minglanilla, Cebu',
             'unread_notifications_count': unread_count,
             'sms_provider_name': provider,
-            'sms_provider_label': provider_labels.get(provider, provider.upper())
+            'sms_provider_label': provider_labels.get(provider, 'TextBee')
         }
 
     # Custom Jinja Filters

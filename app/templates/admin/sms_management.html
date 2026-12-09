@@ -1,19 +1,19 @@
 {% extends "shared/base.html" %}
-{% block title %}Mocean SMS Management Console — LinisLink Minglanilla{% endblock %}
+{% block title %}TextBee SMS Management Console — LinisLink Minglanilla{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div>
         <h1 class="h4 fw-bold mb-1">
-            <i class="bi bi-chat-dots-fill text-success me-2"></i>Mocean SMS Gateway Management
+            <i class="bi bi-chat-dots-fill text-success me-2"></i>TextBee SMS Gateway Management
         </h1>
         <p class="text-secondary small mb-0">
-            Place-based waste collection reminders, schedule update alerts, barangay announcements, and Mocean API delivery audit logs.
+            Place-based waste collection reminders, schedule update alerts, barangay announcements, and TextBee API delivery audit logs.
         </p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('admin.sms_management', verify_connection='1') }}" class="btn btn-outline-success btn-sm fw-bold">
-            <i class="bi bi-plug-fill me-1"></i>Verify Live Mocean Connection
+            <i class="bi bi-plug-fill me-1"></i>Verify Live TextBee Connection
         </a>
         <a href="{{ url_for('main.schedules') }}" class="btn btn-brand btn-sm fw-bold">
             <i class="bi bi-calendar-event me-1"></i>Manage Schedules
@@ -21,14 +21,14 @@
     </div>
 </div>
 
-<!-- Mocean Connection Status Banner -->
+<!-- TextBee Connection Status Banner -->
 <div class="linis-card mb-3 p-3" style="border-left: 4px solid {{ '#16a34a' if connection_info.connected else ('#0284c7' if gateway_configured else '#f59e0b') }};">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
             <div class="fw-bold text-dark">
                 <i class="bi bi-hdd-network-fill me-1 text-success"></i>
-                Official Provider: <span class="badge bg-dark">{{ (connection_info.provider or 'MOCEAN') | upper }} SMS API</span>
-                <span class="ms-2 small text-secondary">Sender ID: <code class="fw-bold">{{ connection_info.sender_name or 'LINISLINK' }}</code></span>
+                Official Provider: <span class="badge bg-dark">TEXTBEE SMS API</span>
+                <span class="ms-2 small text-secondary">Sender Label: <code class="fw-bold">{{ connection_info.sender_name or 'LINISLINK' }}</code></span>
             </div>
             <div class="small text-secondary mt-1">
                 {{ connection_info.message }}
@@ -37,15 +37,15 @@
         <div class="text-end">
             {% if connection_info.connected %}
                 <span class="badge bg-success px-3 py-2">
-                    <i class="bi bi-check-circle-fill me-1"></i>Connected ({{ connection_info.credit_balance }} Credits)
+                    <i class="bi bi-check-circle-fill me-1"></i>Connected ({{ connection_info.credit_balance }})
                 </span>
             {% elif gateway_configured %}
                 <span class="badge bg-info text-dark px-3 py-2">
-                    <i class="bi bi-key-fill me-1"></i>API Token Configured ({{ connection_info.status }})
+                    <i class="bi bi-key-fill me-1"></i>API Key Configured ({{ connection_info.status }})
                 </span>
             {% else %}
                 <span class="badge bg-warning text-dark px-3 py-2">
-                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Awaiting MOCEAN_API_TOKEN in .env
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Awaiting TEXTBEE_API_KEY in .env
                 </span>
             {% endif %}
         </div>

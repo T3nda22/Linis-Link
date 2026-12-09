@@ -43,10 +43,10 @@ class Config:
     DEFAULT_MAP_LNG = 123.7980
     DEFAULT_MAP_ZOOM = 17
 
-    # Official Mocean & Semaphore SMS Gateway Configuration
-    SMS_PROVIDER = os.environ.get('SMS_PROVIDER', 'mocean')
-    MOCEAN_API_TOKEN = os.environ.get('MOCEAN_API_TOKEN', '')
-    SMS_API_KEY = os.environ.get('SMS_API_KEY', '')
+    # Official TextBee SMS Gateway Configuration (https://textbee.dev)
+    SMS_PROVIDER = os.environ.get('SMS_PROVIDER', 'textbee')
+    TEXTBEE_API_KEY = os.environ.get('TEXTBEE_API_KEY', '')
+    TEXTBEE_DEVICE_ID = os.environ.get('TEXTBEE_DEVICE_ID', '')
     SMS_SENDER_NAME = os.environ.get('SMS_SENDER_NAME', 'LINISLINK')
 
     # OTP Security Policy
@@ -71,8 +71,9 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
     WTF_CSRF_ENABLED = False
     ALLOW_DEV_TEST_OTP = True
-    MOCEAN_API_TOKEN = 'YOUR_MOCEAN_API_TOKEN'
-    SMS_API_KEY = 'YOUR_NEW_SEMAPHORE_API_KEY'
+    SMS_PROVIDER = 'textbee'
+    TEXTBEE_API_KEY = 'YOUR_TEXTBEE_API_KEY'
+    TEXTBEE_DEVICE_ID = ''
 
 
 config_by_name = {

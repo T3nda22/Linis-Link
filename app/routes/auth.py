@@ -25,9 +25,7 @@ DEV_TEST_OTP_CODE = '444792'
 
 
 def _provider_label() -> str:
-    provider = get_sms_provider()
-    labels = {'mocean': 'Mocean', 'semaphore': 'Semaphore', 'philsms': 'PhilSMS', 'twilio': 'Twilio'}
-    return labels.get(provider, provider.upper())
+    return 'TextBee'
 
 
 def is_dev_test_otp_allowed() -> bool:
